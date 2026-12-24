@@ -1,6 +1,6 @@
 // Service worker – offline cache. Při každé nové verzi appky zvýšit CACHE.
 const PREFIX = 'cviceni-';
-const CACHE = PREFIX + 'v1-0-0';
+const CACHE = PREFIX + 'v1-1-0';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 const NET_TIMEOUT_MS = 3000;   // slabý signál v posilovně: po 3 s otevřít uloženou verzi
 

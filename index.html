@@ -221,7 +221,7 @@ svg.fig .dbar{stroke:var(--accent);stroke-width:2} svg.fig .dbell{fill:var(--acc
    Jeden HTML soubor, bez serveru, data jen v telefonu (IndexedDB „cviceni“).
    Všechna čísla (rozsahy, startovní váhy, XP, kritéria) jsou ODHAD.
    ===================================================================== */
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const APP_ID = 'cviceni';
 const SCHEMA_VERSION = 1;
 const DB_NAME = 'cviceni';
@@ -306,7 +306,48 @@ const EXL = [
   ['overhead_tri','Triceps s jednoručkou za hlavou','Overhead triceps extension','w1','db',[10,15],[4,8,14],'acc',['elbows','shoulders'],'arms'],
   ['calf_db','Výpony s jednoručkami','Dumbbell calf raise','w2','db',[10,15],[6,12,20],'acc',[],'legs'],
   ['calf_bw','Výpony na špičky','Calf raise','r',null,[12,20],null,'acc',[],'legs'],
+  // stroje a kladky (1.1.0)
+  ['smith_squat','Dřep na multipressu','Smith machine squat','w','mach',[8,12],[10,20,40],'main',['knees'],'legs'],
+  ['hack_squat','Hacken dřep na stroji','Hack squat machine','w','mach',[8,12],[20,40,60],'main',['knees'],'legs'],
+  ['adductor','Vnitřní stehna na stroji','Hip adduction machine','w','mach',[10,15],[20,35,50],'acc',[],'legs'],
+  ['abductor','Vnější stehna na stroji','Hip abduction machine','w','mach',[10,15],[20,35,50],'acc',[],'hips'],
+  ['hip_thrust_m','Hip thrust na stroji','Hip thrust machine','w','mach',[8,12],[20,40,60],'main',[],'hips'],
+  ['kickback_m','Zanožování na stroji','Glute kickback machine','w','mach',[10,15],[10,20,30],'acc',[],'hips',{ side:true }],
+  ['calf_m','Výpony na stroji','Calf raise machine','w','mach',[10,15],[30,50,80],'acc',[],'legs'],
+  ['smith_bench','Bench press na multipressu','Smith machine bench press','w','mach',[8,12],[10,20,30],'main',['shoulders'],'push'],
+  ['incline_press_m','Tlak šikmo nahoru na stroji','Incline chest press machine','w','mach',[8,12],[10,25,40],'main',['shoulders'],'push'],
+  ['pec_deck','Stahování paží na stroji (peck deck)','Pec deck machine','w','mach',[10,15],[15,25,40],'acc',['shoulders'],'push'],
+  ['cable_fly','Stahování protisměrných kladek','Cable crossover','w','mach',[10,15],[5,10,15],'acc',['shoulders'],'push',{ pair:true }],
+  ['assist_dip','Kliky na bradlech s dopomocí stroje','Assisted dip machine','r',null,[6,12],null,'main',['shoulders','elbows'],'push',{ assist:true }],
+  ['dip','Kliky na bradlech','Dips','r',null,[4,12],null,'main',['shoulders','elbows'],'push'],
+  ['rear_delt_m','Rozpažování vzad na stroji','Reverse pec deck','w','mach',[10,15],[10,15,25],'acc',['shoulders'],'shoulders'],
+  ['face_pull','Přitahování kladky k obličeji','Cable face pull','w','mach',[10,15],[10,15,20],'acc',[],'shoulders'],
+  ['row_m','Přítahy na stroji s oporou hrudníku','Chest supported row machine','w','mach',[8,12],[20,35,50],'main',[],'pull'],
+  ['assist_pullup','Shyby s dopomocí stroje','Assisted pull-up machine','r',null,[6,12],null,'main',['elbows','shoulders'],'pull',{ assist:true }],
+  ['curl_m','Biceps na stroji','Bicep curl machine','w','mach',[8,12],[10,15,25],'acc',['elbows'],'arms'],
+  ['cable_curl','Bicepsový zdvih na kladce','Cable bicep curl','w','mach',[8,12],[10,15,20],'acc',['elbows'],'arms'],
+  ['tri_m','Triceps na stroji','Triceps extension machine','w','mach',[10,15],[15,25,35],'acc',['elbows'],'arms'],
+  ['ab_m','Zkracovačky na stroji','Ab crunch machine','w','mach',[10,15],[15,25,35],'acc',['lower_back'],'core'],
 ];
+/* ---------- Vybavení posilovny: size 0 = má i malá, 1 = střední, 2 = velká (ODHAD) ---------- */
+const GYM_EQ = [
+  ['Volné váhy', [['db','Jednoručky',0],['bench','Lavice',0],['rack','Velká činka a stojan',0],['bar','Hrazda',0],['bars','Bradla',1]]],
+  ['Kladky a multipress', [['cable_high','Horní kladka',0],['cable_low','Spodní kladka (veslování vsedě)',0],['cross','Protisměrné kladky',1],['smith','Multipress',1]]],
+  ['Nohy a hýždě', [['leg_press','Leg press',0],['leg_ext','Předkopávání',0],['leg_curl','Zakopávání',0],['thighs','Vnitřní a vnější stehna',1],['hack','Hacken dřep',2],['calf','Výpony (lýtka)',2],['hip','Hip thrust',2],['kick','Zanožování (hýždě)',2]]],
+  ['Hrudník a ramena', [['pec_deck','Peck deck',0],['chest_press','Tlak na prsa',1],['shoulder_press','Tlak nad hlavu',1],['incline_press','Tlak šikmo nahoru',2]]],
+  ['Záda, paže a břicho', [['hyper','Lavice na záklony',0],['assist','Shyby a bradla s dopomocí',1],['ab','Břicho',1],['row','Přítahy s oporou hrudníku',2],['curl','Biceps',2],['tri','Triceps',2]]],
+];
+const GYM_SIZES = ['Malá', 'Střední', 'Velká'];
+const gymPreset = size => GYM_EQ.flatMap(([, l]) => l.filter(e => e[2] <= size).map(e => e[0]));
+const gymEq = P => P.gymEq || gymPreset(1);   // starší data a dočasný přechod do posilovny = střední
+// Co cvik v posilovně potřebuje: stačí jedna z možností, plus = obojí najednou
+const NEED = { leg_press:['leg_press'], goblet:['db'], squat_bar:['rack'], lunge_db:['db'], split_db:['db'], leg_ext:['leg_ext'], back_ext:['hyper'], rdl_db:['db'], rdl_bar:['rack'], deadlift:['rack'], leg_curl:['leg_curl'], bridge_db:['db'],
+  chest_press:['chest_press'], db_bench:['db+bench'], bench_bar:['rack+bench'], shoulder_press:['shoulder_press'], db_press:['db'], lateral_raise:['db'], lat_pulldown:['cable_high'], seated_row:['cable_low'], db_row:['db+bench'], db_row2:['db'],
+  dead_hang:['bar'], neg_pullup:['bar'], pullup:['bar'], curl:['db'], overhead_tri:['db'], calf_db:['db'], pushdown:['cable_high','cross'], smith_squat:['smith'], hack_squat:['hack'], adductor:['thighs'], abductor:['thighs'], hip_thrust_m:['hip'], kickback_m:['kick'],
+  calf_m:['calf'], smith_bench:['smith+bench'], incline_press_m:['incline_press'], pec_deck:['pec_deck'], cable_fly:['cross'], assist_dip:['assist'], dip:['bars'], rear_delt_m:['pec_deck'], face_pull:['cross','cable_high'], row_m:['row'], assist_pullup:['assist'],
+  curl_m:['curl'], cable_curl:['cable_low','cross'], tri_m:['tri'], ab_m:['ab'] };
+const inGym = (ex, P) => { const e = gymEq(P); return !NEED[ex] || NEED[ex].some(o => o.split('+').every(x => e.includes(x))); };
+const STYLES = [['mix','Obojí'],['mach','Hlavně stroje'],['free','Hlavně činky']];
 const EX = Object.fromEntries(EXL.map(([id, name, en, mk, eq, rng, start, prof, risk, group, o]) => [id, { id, name, en, mk, eq, rng, start, prof, risk, group, ...(o || {}) }]));
 const GROUPS = { legs:'Nohy', hips:'Hýždě a zadní stehna', push:'Hrudník', shoulders:'Ramena', pull:'Záda', core:'Břicho a střed těla', arms:'Paže' };
 
@@ -333,12 +374,12 @@ const STRENGTH = [
    Výchozí je poslední kandidát, na kterého zkušenosti stačí. Ostatní se nabízejí při výměně. ---------- */
 const CAND = {
   gym:{
-    squat:[['bw_squat',0],['leg_press',0],['goblet',0],['squat_bar',1]], lunge:[['lunge_bw',0],['leg_ext',0],['split_db',0],['lunge_db',0]],
-    hinge:[['back_ext',0],['leg_curl',0],['rdl_db',0],['rdl_bar',1],['deadlift',2]], glute:[['glute_bridge',0],['back_ext',0],['bridge_db',0],['leg_curl',0]],
-    hpush:[['pushup',0],['chest_press',0],['db_bench',0],['bench_bar',1]], hpush2:[['bench_bar',1],['chest_press',0],['db_bench',0]],
-    vpush:[['pike_pushup',0],['shoulder_press',0],['db_press',0]], vpull:[['neg_pullup',0],['pullup',1],['lat_pulldown',0]],
-    hpull:[['db_row2',0],['db_row',0],['seated_row',0]], core:'L:core', side:[['bird_dog',0],['side_plank',0]],
-    delts:[['lateral_raise',0]], biceps:[['curl',0]], triceps:[['overhead_tri',0],['pushdown',0]], calves:[['calf_bw',0],['calf_db',0]],
+    squat:[['bw_squat',0],['smith_squat',0],['hack_squat',0],['leg_press',0],['goblet',0],['squat_bar',1]], lunge:[['lunge_bw',0],['leg_ext',0],['hack_squat',0],['leg_press',0],['split_db',0],['lunge_db',0]],
+    hinge:[['glute_bridge',0],['back_ext',0],['hip_thrust_m',0],['leg_curl',0],['rdl_db',0],['rdl_bar',1],['deadlift',2]], glute:[['glute_bridge',0],['back_ext',0],['bridge_db',0],['kickback_m',0],['hip_thrust_m',0],['leg_curl',0]],
+    hpush:[['pushup',0],['dip',2],['assist_dip',0],['pec_deck',0],['smith_bench',0],['incline_press_m',0],['chest_press',0],['db_bench',0],['bench_bar',1]], hpush2:[['bench_bar',1],['dip',2],['assist_dip',0],['db_bench',0],['chest_press',0],['incline_press_m',0],['cable_fly',0],['pec_deck',0]],
+    vpush:[['pike_pushup',0],['shoulder_press',0],['db_press',0]], vpull:[['prone_pulldown',0],['neg_pullup',0],['pullup',1],['assist_pullup',0],['lat_pulldown',0]],
+    hpull:[['reverse_angel',0],['db_row2',0],['db_row',0],['row_m',0],['seated_row',0]], core:'L:core', side:[['bird_dog',0],['ab_m',0],['side_plank',0]], thighs:[['adductor',0],['abductor',0]],
+    delts:[['lateral_raise',0]], rear:[['face_pull',0],['rear_delt_m',0]], biceps:[['cable_curl',0],['curl_m',0],['curl',0]], triceps:[['overhead_tri',0],['tri_m',0],['pushdown',0]], calves:[['calf_bw',0],['calf_db',0],['calf_m',0]],
   },
   home:{
     squat:[['bw_squat',0],['slow_squat',0],['goblet',0]], lunge:[['lunge_bw',0],['split_db',0],['lunge_db',0]],
@@ -353,26 +394,29 @@ const CAND = {
     side:[['bird_dog',0],['side_plank',0]], delts:[], biceps:[], triceps:[], calves:[['calf_bw',0]],
   },
 };
-const SLOT_NAME = { squat:'Dřep', lunge:'Výpad', hinge:'Zadní strana', glute:'Hýždě', hpush:'Hrudník', hpush2:'Hrudník', vpush:'Ramena', vpull:'Záda', hpull:'Záda', core:'Břicho', side:'Střed těla', delts:'Ramena', biceps:'Biceps', triceps:'Triceps', calves:'Lýtka' };
+const SLOT_NAME = { squat:'Dřep', lunge:'Výpad', hinge:'Zadní strana', glute:'Hýždě', hpush:'Hrudník', hpush2:'Hrudník', vpush:'Ramena', vpull:'Záda', hpull:'Záda', core:'Břicho', side:'Střed těla', delts:'Ramena', rear:'Zadní ramena', thighs:'Stehna', biceps:'Biceps', triceps:'Triceps', calves:'Lýtka' };
 const TPL = {
   A:{ n:'Celé tělo A', tag:'celé tělo', slots:['squat','hpush','vpull','hinge','core'], extra:['biceps'] },
   B:{ n:'Celé tělo B', tag:'celé tělo', slots:['lunge','vpush','hpull','glute','side'], extra:['triceps'] },
-  H1:{ n:'Horní polovina 1', tag:'horní polovina', slots:['hpush','vpull','vpush','hpull','biceps'] },
-  D1:{ n:'Dolní polovina 1', tag:'dolní polovina', slots:['squat','hinge','calves','core'], extra:['lunge'] },
-  H2:{ n:'Horní polovina 2', tag:'horní polovina', slots:['hpull','vpush','vpull','hpush2','triceps'] },
-  D2:{ n:'Dolní polovina 2', tag:'dolní polovina', slots:['lunge','glute','calves','side'], extra:['hinge'] },
+  H1:{ n:'Horní polovina 1', tag:'horní polovina', slots:['hpush','vpull','vpush','hpull','biceps'], extra:['delts'] },
+  D1:{ n:'Dolní polovina 1', tag:'dolní polovina', slots:['squat','hinge','calves','core'], extra:['lunge','thighs'] },
+  H2:{ n:'Horní polovina 2', tag:'horní polovina', slots:['hpull','vpush','vpull','hpush2','triceps'], extra:['rear'] },
+  D2:{ n:'Dolní polovina 2', tag:'dolní polovina', slots:['lunge','glute','calves','side'], extra:['hinge','thighs'] },
   C1:{ n:'Krátký 1', tag:'🧳 krátký', short:[['L:squat'],['L:push'],['L:hips'],['L:core']] },
   C2:{ n:'Krátký 2', tag:'🧳 krátký', short:[['L:lunge'],['L:shoulders'],['reverse_angel'],['side_plank']] },
+  R1:{ n:'Lehký den', tag:'🌿 lehký den', short:[['bird_dog'],['glute_bridge'],['reverse_angel'],['dead_bug']] },
 };
-const SMALL = ['biceps','triceps','calves','delts'];
+// Fyzio: nejvýš tolik plných tréninků týdně podle zkušeností, zbylé dny jsou lehké (ODHAD)
+const FULL_MAX = [4, 5, 6];
+const SMALL = ['biceps','triceps','calves','delts','rear','thighs'];
 const BOSS_SLOTS = ['squat','hpush','vpull','core'];
 const WARMUP = { gym:['general_warmup','arm_circles','cat_cow','easy_squat'], home:['march','arm_circles','cat_cow','easy_squat'], none:['march','arm_circles','cat_cow','easy_squat'], short:['march','arm_circles','easy_squat'] };
-const WU = { general_warmup:'Kolo, pás nebo švihadlo – 5 min', march:'Pochod na místě, kolena nahoru – 2 min', arm_circles:'Kroužení pažemi – 10× dopředu, 10× dozadu', cat_cow:'Kočka – 8×', easy_squat:'Lehké dřepy bez zátěže – 10×', wrist:'Rozcvičení zápěstí – 30 s',
+const WU = { general_warmup:'Kolo, běžecký pás, eliptický trenažér nebo veslo – 5 min', march:'Pochod na místě, kolena nahoru – 2 min', arm_circles:'Kroužení pažemi – 10× dopředu, 10× dozadu', cat_cow:'Kočka – 8×', easy_squat:'Lehké dřepy bez zátěže – 10×', wrist:'Rozcvičení zápěstí – 30 s',
   pike_stretch:'Předklon vsedě – 30 s', chest_stretch:'Protažení hrudníku u zdi – 30 s na stranu', child:'Pozice dítěte – 30 s' };
 const COOLDOWN = ['child','chest_stretch','pike_stretch'];
 const REST_DEFAULT = { heavy:150, main:105, body:75, acc:60 };
 const REST_NAME = { heavy:'Velká činka', main:'Jednoručky a stroje', body:'Vlastní váha', acc:'Malé cviky a břicho' };
-const SHORT_REST = 20, SHORT_ROUNDS = 3;
+const SHORT_REST = 20, SHORT_ROUNDS = 3, LIGHT_ROUNDS = 2;
 const XP = { session:100, short:50, set:5, pr:25, unlock:100, week:50, boss:500 };
 const BADGES = [
   ['first','🚀','První trénink','Odcvič první trénink.', g => g.at(1)], ['s10','💪','10 tréninků','Odcvič 10 tréninků.', g => g.at(10)],
@@ -387,6 +431,27 @@ const BADGES = [
 ].map(([id, icon, name, desc, test]) => ({ id, icon, name, desc, test }));
 
 const TIPS = {
+  smith_squat:['Tyč na horní části zad, chodidla kousek před ní.','Dolů, dokud udržíš rovná záda.','Nastav spodní dorazy a po sérii tyč zahákni.'],
+  hack_squat:['Záda a ramena celou dobu na opěrce.','Chodidla na šířku ramen, paty na desce.','Kolena jdou ve směru špiček.'],
+  adductor:['Záda opřená, rozsah nastav tak, aby to netahalo.','Stehna tlač k sobě plynule.','Pomalu zpět, bez nárazu závaží.'],
+  abductor:['Záda opřená, chodidla na opěrkách.','Kolena tlač od sebe.','Na vteřinu zastav a pomalu zpět.'],
+  hip_thrust_m:['Pás nebo válec leží na bocích, záda opřená.','Zatlač patami a zvedni boky do roviny.','Nahoře stáhni hýždě, neprohýbej záda.'],
+  kickback_m:['Drž se madel, břicho zpevněné.','Nohu tlač dozadu patou.','Záda se nehýbou. Opakování počítej na každou nohu.'],
+  calf_m:['Špičky na hraně, paty volně.','Zvedni se co nejvýš a na vteřinu zastav.','Pomalu dolů do příjemného protažení.'],
+  smith_bench:['Tyč míří na spodní část hrudníku.','Lopatky stažené k sobě, chodidla na zemi.','Nastav spodní dorazy těsně nad hrudník.'],
+  incline_press_m:['Madla ve výšce horní části hrudníku.','Lopatky opřené, ramena dolů.','Tlač šikmo nahoru a pomalu se vracej.'],
+  pec_deck:['Madla ve výšce hrudníku, záda opřená.','Lokty mírně pokrčené, paže veď k sobě.','Zpět jen tak daleko, aby to netahalo v ramenou.'],
+  cable_fly:['Jeden krok před kladky, mírný předklon.','Paže veď obloukem před hrudník.','Zapisuj váhu na jedné straně.'],
+  assist_dip:['Čím víc kilo na stroji nastavíš, tím je to lehčí.','Mírný předklon, lokty dozadu.','Dolů jen po pravý úhel v loktech.'],
+  dip:['Lopatky dolů, mírný předklon.','Dolů, dokud rameno není v úrovni lokte.','Když to tahá v ramenou, zvol verzi s dopomocí.'],
+  rear_delt_m:['Sedni si čelem k opěrce.','Skoro natažené paže veď do stran a dozadu.','Ramena netahej k uším.'],
+  face_pull:['Kladka ve výšce obličeje, ideálně s provazem.','Přitahuj k uším, lokty do stran.','Na konci stáhni lopatky.'],
+  row_m:['Hrudník opřený o polstr.','Lokty táhni dozadu a stáhni lopatky.','Pomalu vracej, hrudník zůstává opřený.'],
+  assist_pullup:['Čím víc kilo na stroji nastavíš, tím je to lehčí.','Lopatky nejdřív dolů, pak brada nad madla.','Pomalu dolů do natažených paží.'],
+  curl_m:['Lokty na polstru v ose stroje.','Zvedni bez švihu.','Pomalu dolů, lokty úplně nezamykej.'],
+  cable_curl:['Stoj čelem ke spodní kladce, lokty u těla.','Zvedni bez záklonu.','Pomalu dolů.'],
+  tri_m:['Lokty na polstru v ose stroje.','Tlač do natažení.','Pomalu zpět, ramena v klidu.'],
+  ab_m:['Bedra a hýždě na sedačce.','Ohýbej se břichem, netahej rukama.','S výdechem dolů, pomalu zpět.'],
   leg_press:['Chodidla na šířku ramen, celá na desce.','Spouštěj, dokud bedra drží u opěrky.','Kolena nahoře úplně nezamykej.'],
   goblet:['Jednoručku drž svisle u hrudníku.','Boky dozadu a dolů, paty zůstávají na zemi.','Kolena jdou ve směru špiček, hrudník nahoru.'],
   squat_bar:['Činka leží na horní části zad, ne na krku.','Nastav jistící tyče ve stojanu.','Paty na zemi, kolena ve směru špiček, záda rovná.'],
@@ -451,6 +516,27 @@ const P_PLANK = { p:[60,60], t:-29, a:[90,90], l:[151,151], eq:[['floor','w']] }
 const P_QUAD = { p:[50,60], t:-27, a:[90,90], l:[90,180], eq:[['floor','w']] };
 const P_STAND = { t:-90, a:[90,90], l:[90,90], eq:[['floor','f']] };
 const FIG = {
+  smith_squat:{ p:[55,62], t:-55, a:[150,-60], l:[5,100], eq:[['rail','n',[-7,3]],['barbell','n',[-7,3]],['floor','f']], arrow:'up' },
+  hack_squat:{ p:[48,62], t:-115, a:[40,-60], l:[-5,95], eq:[['backpad','p','n'],['sled2','f'],['floor','f']], arrow:'up' },
+  adductor:{ p:[50,62], t:-90, a:[80,60], a2:[100,120], l:[35,90], l2:[145,90], eq:[['kpads','f'],['floor','f']], front:true, arrow:'in', note:'kolena k sobě' },
+  abductor:{ p:[50,62], t:-90, a:[80,60], a2:[100,120], l:[35,90], l2:[145,90], eq:[['kpads','f'],['floor','f']], front:true, arrow:'out', note:'kolena od sebe' },
+  hip_thrust_m:{ p:[60,56], t:172, a:[60,10], l:[5,88], eq:[['bench','n',[14,0]],['pad','p',[0,-7]],['floor','f']], arrow:'up' },
+  kickback_m:{ p:[50,50], t:-60, a:[40,-10], l:[90,90], l2:[150,175], eq:[['mbar','w'],['pad','f2',[-3,3]],['floor','f']], arrow:'back' },
+  calf_m:{ p:[55,52], t:-90, a:[-30,-120], l:[90,90], eq:[['pad','n',[2,-3]],['floor','f',[0,5]]], arrow:'up' },
+  smith_bench:{ p:[55,60], t:180, a:[-90,-90], l:[15,100], eq:[['rail','w',[0,0]],['barbell','w'],['bench','p'],['floor','f']], arrow:'up' },
+  incline_press_m:{ p:[50,62], t:-105, a:[-5,-50], l:[0,90], eq:[['seat','p'],['mbar','w'],['floor','f']], arrow:'up' },
+  pec_deck:{ p:[50,62], t:-90, a:[0,-90], a2:[180,-90], l:[70,90], l2:[110,90], eq:[['mbar','w'],['mbar','w2'],['floor','f']], front:true, arrow:'in' },
+  cable_fly:{ t:-90, a:[25,55], a2:[155,125], l:[80,90], l2:[100,90], eq:[['cable','w',[26,-46]],['cable','w2',[-26,-46]],['floor','f']], front:true, arrow:'in' },
+  assist_dip:{ t:-90, a:[130,50], l:[70,150], eq:[['mbarh','w'],['kneepad','k']], arrow:'up' },
+  dip:{ t:-90, a:[130,50], l:[95,135], eq:[['pbars','w']], arrow:'up' },
+  rear_delt_m:{ p:[50,62], t:-90, a:[0,0], a2:[180,180], l:[70,90], l2:[110,90], eq:[['mbar','w'],['mbar','w2'],['floor','f']], front:true, arrow:'out' },
+  face_pull:{ t:-90, a:[-10,-20], l:[90,90], eq:[['cable','w',[34,-2]],['floor','f']], arrow:'back' },
+  row_m:{ p:[46,62], t:-78, a:[70,-15], l:[15,90], eq:[['seat','p'],['pad','n',[8,8]],['mbar','w'],['floor','f']], arrow:'back' },
+  assist_pullup:{ t:-90, a:[-25,-90], a2:[-155,-90], l:[80,90], l2:[100,90], eq:[['hbar','w'],['kneebar','f']], front:true, arrow:'up' },
+  curl_m:{ p:[46,62], t:-88, a:[25,-50], l:[0,90], eq:[['seat','p'],['pad','e',[0,6]],['mbar','w'],['floor','f']], arrow:'up' },
+  cable_curl:{ t:-90, a:[88,-20], l:[90,90], eq:[['cable','w',[20,42]],['mbarh','w'],['floor','f']], arrow:'up' },
+  tri_m:{ p:[46,62], t:-88, a:[25,25], l:[0,90], eq:[['seat','p'],['pad','e',[0,6]],['mbar','w'],['floor','f']], arrow:'down' },
+  ab_m:{ p:[48,62], t:-62, a:[-20,-150], l:[0,90], eq:[['seat','p'],['pad','n',[9,5]],['floor','f']], arrow:'down' },
   leg_press:{ p:[48,66], t:-140, a:[70,40], l:[-75,-15], eq:[['sled','f'],['seat','p']], arrow:'up' },
   goblet:{ p:[52,64], t:-65, a:[75,-45], l:[5,100], eq:[['db','w'],['floor','f']], arrow:'up' },
   squat_bar:{ p:[55,62], t:-55, a:[150,-60], l:[5,100], eq:[['barbell','n',[-7,3]],['floor','f']], arrow:'up' },
@@ -524,7 +610,7 @@ function figSvg(f, cls='fig'){
   const arm = a => { const e = mv(n, a[0], SEG.ua); return [e, mv(e, a[1], SEG.fa)]; };
   const leg = l => { const k = mv(p, l[0], SEG.th); return [k, mv(k, l[1], SEG.sh)]; };
   const A = arm(f.a), A2 = f.a2 ? arm(f.a2) : null, Lg = leg(f.l), L2 = f.l2 ? leg(f.l2) : null;
-  const anchors = { w:A[1], w2:(A2 || A)[1], f:Lg[1], f2:(L2 || Lg)[1], n, p };
+  const anchors = { e:A[0], k:Lg[0], w:A[1], w2:(A2 || A)[1], f:Lg[1], f2:(L2 || Lg)[1], n, p };
   const at = x => Array.isArray(x) ? x : anchors[x];
   const pts = [p, n, h, ...A, ...Lg, ...(A2 || []), ...(L2 || [])];
   const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
@@ -542,6 +628,12 @@ function figSvg(f, cls='fig'){
     if(type === 'barbell'){ if(extra) q = [q[0] + extra[0], q[1] + extra[1]]; eqSvg.push(`<line x1="${q[0] - 4}" y1="${q[1]}" x2="${q[0] + 4}" y2="${q[1]}" class="eq"/><circle cx="${q[0]}" cy="${q[1]}" r="8" class="plate"/>`); y0 = Math.min(y0, q[1] - 10); y1 = Math.max(y1, q[1] + 10); x0 = Math.min(x0, q[0] - 10); x1 = Math.max(x1, q[0] + 10); }
     if(type === 'plate'){ eqSvg.push(`<line x1="${q[0]}" y1="${q[1]}" x2="${q[0]}" y2="${q[1] + 8}" class="strap"/><circle cx="${q[0]}" cy="${q[1] + 13}" r="5" class="plate"/>`); y1 = Math.max(y1, q[1] + 20); }
     if(type === 'db'){ if(extra) q = [q[0] + extra[0], q[1] + extra[1]]; eqSvg.push(`<line x1="${q[0] - 5}" y1="${q[1]}" x2="${q[0] + 5}" y2="${q[1]}" class="dbar"/><rect x="${q[0] - 8}" y="${q[1] - 4}" width="4" height="8" rx="1" class="dbell"/><rect x="${q[0] + 4}" y="${q[1] - 4}" width="4" height="8" rx="1" class="dbell"/>`); y0 = Math.min(y0, q[1] - 7); x0 = Math.min(x0, q[0] - 10); x1 = Math.max(x1, q[0] + 10); }
+    if(type === 'rail'){ const X = q[0] + extra[0]; eqSvg.push(`<line x1="${X}" y1="${y0 - 6}" x2="${X}" y2="${y1 - 6}" class="strap"/>`); }
+    if(type === 'backpad'){ const g = at(extra); eqSvg.push(`<line x1="${q[0] - 6}" y1="${q[1] + 2}" x2="${g[0] - 6}" y2="${g[1] - 2}" class="eq"/>`); x0 = Math.min(x0, g[0] - 10); }
+    if(type === 'sled2') eqSvg.push(`<line x1="${q[0] - 9}" y1="${q[1] + 1}" x2="${q[0] + 9}" y2="${q[1] + 1}" class="eq"/>`);
+    if(type === 'kpads') for(const g of [Lg[0], (L2 || Lg)[0]]) eqSvg.push(`<circle cx="${g[0]}" cy="${g[1]}" r="5" class="eq2"/>`);
+    if(type === 'kneepad'){ eqSvg.push(`<rect x="${q[0] - 10}" y="${q[1] + 3}" width="18" height="4" rx="2" class="eq2"/>`); y1 = Math.max(y1, q[1] + 12); }
+    if(type === 'kneebar'){ eqSvg.push(`<line x1="${q[0] - 14}" y1="${q[1] + 3}" x2="${q[0] + 10}" y2="${q[1] + 3}" class="eq2"/>`); y1 = Math.max(y1, q[1] + 8); }
     if(type === 'boxf'){ const g = at(extra)[1] + 1; eqSvg.push(`<rect x="${q[0] - 9}" y="${q[1] + 2}" width="18" height="${Math.max(4, g - q[1] - 2)}" rx="1" class="eq2"/>`); x0 = Math.min(x0, q[0] - 11); }
     if(type === 'seat'){ eqSvg.push(`<rect x="${q[0] - 11}" y="${q[1] + 3}" width="20" height="4" rx="2" class="eq2"/><line x1="${q[0] - 1}" y1="${q[1] + 7}" x2="${q[0] - 1}" y2="${q[1] + 18}" class="strap"/>`); y1 = Math.max(y1, q[1] + 19); }
     if(type === 'pad'){ if(extra) q = [q[0] + extra[0], q[1] + extra[1]]; eqSvg.push(`<circle cx="${q[0]}" cy="${q[1] - (extra ? 0 : 4)}" r="4" class="eq2"/>`); }
@@ -573,6 +665,8 @@ function figSvg(f, cls='fig'){
     if(f.arrow === 'up') arrow = `<path d="M${ax} ${mid + 10} V${mid - 10} m-4 5 l4 -5 l4 5" class="arrow"/>`;
     else if(f.arrow === 'down') arrow = `<path d="M${ax} ${mid - 10} V${mid + 10} m-4 -5 l4 5 l4 -5" class="arrow"/>`;
     else if(f.arrow === 'fwd') arrow = `<path d="M${ax - 12} ${y0 + 6} h16 m-5 -4 l5 4 l-5 4" class="arrow"/>`;
+    else if(f.arrow === 'in' || f.arrow === 'out'){ const c = p[0], y = y0 + 2, k = f.arrow === 'in' ? [22, 9, -5] : [9, 22, 5]; y0 -= 6;
+      arrow = [1, -1].map(d => `<path d="M${c + d * k[0]} ${y} L${c + d * k[1]} ${y} m${-d * k[2]} -4 l${d * k[2]} 4 l${-d * k[2]} 4" class="arrow"/>`).join(''); }
     else if(f.arrow === 'back') arrow = `<path d="M${ax + 4} ${y0 + 4} h-16 m5 -4 l-5 4 l5 4" class="arrow"/>`;
     else arrow = `<path d="M${ax - 6} ${mid} a6 6 0 1 1 6 6 m-3 -3 l3 3 l-3 3" class="arrow"/>`;
     x1 += 2;
@@ -605,7 +699,7 @@ const weeksWord = n => n === 1 ? 'týden' : n >= 2 && n <= 4 ? 'týdny' : 'týdn
 const EST = '<span class="est" title="Odhad – upřesní se tréninkem">ODHAD</span>';
 const kindOf = ex => /^w/.test(ex.mk) ? 'weight' : /^h/.test(ex.mk) ? 'hold' : 'reps';
 const perSide = ex => ex.mk === 'rs' || ex.mk === 'hs' || !!ex.side || ['lunge_db','split_db'].includes(ex.id);
-const weightLabel = ex => ex.mk === 'w2' ? 'Váha jedné činky' : ex.mk === 'w1' ? 'Váha jednoručky' : ex.eq === 'bar' ? 'Celá činka i s tyčí (tyč 20 kg)' : 'Váha na stroji';
+const weightLabel = ex => ex.mk === 'w2' ? 'Váha jedné činky' : ex.pair ? 'Váha na jedné straně' : ex.mk === 'w1' ? 'Váha jednoručky' : ex.eq === 'bar' ? 'Celá činka i s tyčí (tyč 20 kg)' : 'Váha na stroji';
 const wTxt = (ex, w) => `${ex.mk === 'w2' ? '2× ' : ''}${fmt(w)} kg`;
 const epley = (w, r) => w > 0 && r > 0 ? w * (1 + Math.min(r, 15) / 30) : 0;
 
@@ -772,7 +866,7 @@ function vWelcome(){
    ===================================================================== */
 const STEPS = ['how','days','now','summary'];
 const STEP_T = { how:'Jak chceš cvičit?', days:'Kdy a s čím', now:'Co zvládneš teď', summary:'Tvůj plán' };
-const DAY_PRESET = { 2:['mon','thu'], 3:['mon','wed','fri'], 4:['mon','tue','thu','fri'] };
+const DAY_PRESET = { 1:['wed'], 5:['mon','tue','thu','fri','sat'], 6:['mon','tue','wed','thu','fri','sat'], 7:['mon','tue','wed','thu','fri','sat','sun'], 2:['mon','thu'], 3:['mon','wed','fri'], 4:['mon','tue','thu','fri'] };
 const TESTS = [['pushup','Kliky v kuse','opak.'],['bw_squat','Dřepy v kuse','opak.'],['plank','Plank','s'],['pullup','Shyby v kuse','opak.']];
 const TEST_LIFTS = ['squat_bar','bench_bar','deadlift'];
 function saveDraft(){ try{ localStorage.setItem(KEY_DRAFT, JSON.stringify({ step, a:draft })); }catch(e){} }
@@ -780,15 +874,31 @@ function readDraft(){ try{ return JSON.parse(localStorage.getItem(KEY_DRAFT) || 
 function clearDraft(){ localStorage.removeItem(KEY_DRAFT); }
 function emptyAnswers(){
   const p = S?.profile;
-  return { place:p?.place || 'gym', level:p?.level ?? 0, days:{ ...(p?.days || { mon:true, wed:true, fri:true }) }, bar:p?.bar || false, dbs:[...(p?.dbs || [])], bw:p?.bw || '',
+  return { place:p?.place || 'gym', level:p?.level ?? 0, days:{ ...(p?.days || { mon:true, wed:true, fri:true }) }, bar:p?.bar || false, gymEq:[...gymEq(p || {})], style:p?.style || 'mix', dbs:[...(p?.dbs || [])], bw:p?.bw || '',
            limits:{ ...(p?.limits || {}) }, tests:{}, lifts:{} };
 }
 function startQuiz(resume){
   const d = resume ? readDraft() : null;
-  draft = { ...emptyAnswers(), ...(d?.a || {}) }; step = Math.min(d?.step || 0, STEPS.length - 1);
+  gymOpen = false; draft = { ...emptyAnswers(), ...(d?.a || {}) }; step = Math.min(d?.step || 0, STEPS.length - 1);
   view = 'quiz'; render(); scrollTo(0, 0);
 }
 const dayCount = days => Object.values(days || {}).filter(Boolean).length;
+// Lehké dny rozložené rovnoměrně mezi tréninkové dny (poslední je vždy na konci týdne)
+function lightDays(P){
+  const d = DAYS.filter(x => P.days?.[x.id]).map(x => x.id), k = d.length - FULL_MAX[P.level ?? 0], out = new Set();
+  for(let i = 1; i <= k; i++) out.add(d[Math.round(i * d.length / k) - 1]);
+  return out;
+}
+const fullCount = P => dayCount(P.days) - lightDays(P).size;
+// Herní designér: od 5 dní týdně smí jeden den vypadnout a týden se pořád počítá
+const weekNeed = P => { const n = dayCount(P.days); return n >= 5 ? n - 1 : Math.max(1, n); };
+function daysNote(P){
+  const n = dayCount(P.days), l = lightDays(P).size;
+  if(l) return `${n - l}× plný trénink a ${l}× lehký den (asi 15 minut bez činek), ať tělo stihne odpočívat.`;
+  if(n === 1) return 'I jednou týdně to má smysl. Pokaždé procvičíš celé tělo.';
+  if(P.level === 0 && n < 4) return 'Na začátek bohatě stačí 2–3×.';
+  return n >= 4 ? 'Střídá se horní a dolní polovina těla, takže každá má mezi tréninky volno.' : 'Pokaždé procvičíš celé tělo.';
+}
 const num = v => { const n = Number(v); return v === '' || v == null || isNaN(n) || n < 0 ? null : n; };
 function vQuiz(){
   const s = STEPS[step], last = step === STEPS.length - 1;
@@ -802,23 +912,33 @@ function qHow(){
   return `<div class="card"><h3>Kde cvičíš nejčastěji</h3>${Object.entries(PLACES).map(([id, p]) => `<button class="opt ${draft.place === id ? 'on' : ''}" data-act="q-place" data-v="${id}"><span>${p.i}</span><span class="ot"><b>${p.n}</b><small>${p.d}</small></span></button>`).join('')}
     <p class="small muted">Na každý trénink jde místo změnit.</p></div>
   <div class="card"><h3>Zkušenosti</h3><div class="chips mt">${LEVELS.map((n, i) => chip(draft.level === i, 'q-level', i, n)).join('')}</div></div>
-  <div class="card"><h3>Kolikrát týdně</h3><div class="chips mt">${[2,3,4].map(n => chip(dayCount(draft.days) === n, 'q-count', n, n + '×')).join('')}</div>
-    <p class="small muted">${draft.level === 0 ? 'Na začátek bohatě stačí 2–3×.' : 'Při 4 dnech se střídá horní a dolní polovina těla.'}</p></div>`;
+  <div class="card"><h3>Kolikrát týdně</h3><div class="chips mt">${[1,2,3,4,5,6,7].map(n => chip(dayCount(draft.days) === n, 'q-count', n, n + '×')).join('')}</div>
+    <p class="small muted">${daysNote(draft)}</p></div>`;
 }
 function qDays(){
-  return `<div class="card"><h3>Tréninkové dny</h3><div class="chips mt">${DAYS.map(d => chip(draft.days[d.id], 'q-day', d.id, d.s)).join('')}</div><p class="small muted">Vyber 2 až 4 dny. Mezi tréninky je nejlepší mít den volna.</p></div>
+  return `<div class="card"><h3>Tréninkové dny</h3><div class="chips mt">${DAYS.map(d => chip(draft.days[d.id], 'q-day', d.id, d.s)).join('')}</div><p class="small muted">${daysNote(draft)}${lightDays(draft).size ? ` Lehké dny: ${DAYS.filter(d => lightDays(draft).has(d.id)).map(d => d.s).join(', ')}.` : ''}</p></div>
+  ${draft.place === 'gym' ? gymCard() : ''}
   ${draft.place !== 'none' ? `<div class="card"><h3>Jednoručky${draft.place === 'gym' ? ' doma (nepovinné)' : ''}</h3><p class="small muted">${draft.place === 'home' ? 'Označ váhy, které máš po dvou (v kg). U nastavitelných činek označ všechny váhy, které jdou složit. Podle toho appka vybírá váhu.' : 'Hodí se, když si někdy zacvičíš doma.'}</p>
     <div class="chips">${DB_WEIGHTS.map(w => `<button class="chip sm ${draft.dbs.includes(w) ? 'on' : ''}" data-act="q-db" data-v="${w}">${fmt(w)}</button>`).join('')}</div></div>` : ''}
   <div class="card"><div class="between"><span><b>Mám hrazdu na shyby</b><br><span class="small muted">Doma nebo venku. V posilovně s ní počítám.</span></span><button class="toggle ${draft.bar ? 'on' : ''}" aria-label="Mám hrazdu" data-act="q-bar"></button></div></div>
   <div class="card"><h3>Trápí tě teď něco?</h3><p class="small muted">Označené místo appka šetří a vybere jiné cviky.</p><div class="chips">${LIMIT_AREAS.map(l => chip(draft.limits[l.id], 'q-limit', l.id, l.name)).join('')}</div>
     ${Object.values(draft.limits).some(Boolean) ? '<div class="note small">Jestli bolest trvá, zajdi s ní k lékaři nebo fyzioterapeutovi.</div>' : ''}</div>`;
 }
+let gymOpen = false;
+function gymCard(){
+  const same = i => { const a = gymPreset(i); return a.length === draft.gymEq.length && a.every(x => draft.gymEq.includes(x)); };
+  return `<div class="card"><h3>Tvoje posilovna</h3><div class="chips mt">${GYM_SIZES.map((n, i) => chip(same(i), 'q-size', i, n)).join('')}</div>
+    <p class="small muted">Malá má základní stroje, velká skoro všechno. Vybráno ${draft.gymEq.length} z ${gymPreset(2).length}. Co chybí, to ti appka do plánu nedá.</p>
+    <button class="btn block" data-act="q-gymopen">${gymOpen ? 'Skrýt seznam' : 'Upravit seznam strojů'}</button>
+    ${gymOpen ? GYM_EQ.map(([g, l]) => `<label class="f">${g}</label><div class="chips">${l.map(([id, n]) => `<button class="chip sm ${draft.gymEq.includes(id) ? 'on' : ''}" data-act="q-eq" data-v="${id}">${n}</button>`).join('')}</div>`).join('') : ''}
+    <label class="f">Čím nejradši cvičíš?</label><div class="chips">${STYLES.map(([v, n]) => chip(draft.style === v, 'q-style', v, n)).join('')}</div></div>`;
+}
 function qNow(){
   const f = (g, id, lab, unit, k='') => `<label class="f">${lab}</label><input type="number" inputmode="decimal" min="0" placeholder="${unit}" data-${g}="${id}" data-k="${k}" value="${esc(k ? draft[g][id]?.[k] ?? '' : draft[g][id] ?? '')}">`;
   return `<p class="muted">Všechno je nepovinné. Co nevíš, nech prázdné. Nic kvůli tomu nezkoušej na maximum.</p>
   <div class="card"><h3>Nejvíc v jedné sérii</h3><div class="grid2">${TESTS.map(([id, n, u]) => `<div>${f('tests', id, n, u)}</div>`).join('')}</div></div>
   <div class="card"><h3>Tělesná váha</h3><input class="mt" type="number" inputmode="decimal" min="0" placeholder="kg" data-bind="bw" value="${esc(draft.bw)}"><p class="small muted">Slouží jen k porovnání síly s vlastní vahou ve Stromu.</p></div>
-  ${draft.place === 'gym' && draft.level > 0 ? `<div class="card"><h3>Velká činka</h3><p class="small muted">Série, kterou zvládneš v dobré technice. Spočítám z ní startovní váhu.</p>${TEST_LIFTS.map(id => { const r = liftCalc(id);
+  ${draft.place === 'gym' && draft.level > 0 && draft.gymEq.includes('rack') ? `<div class="card"><h3>Velká činka</h3><p class="small muted">Série, kterou zvládneš v dobré technice. Spočítám z ní startovní váhu.</p>${TEST_LIFTS.map(id => { const r = liftCalc(id);
     return `<label class="f">${EX[id].name}</label><div class="row"><input type="number" inputmode="decimal" placeholder="kg" data-lifts="${id}" data-k="w" value="${esc(draft.lifts[id]?.w ?? '')}"><input type="number" inputmode="numeric" placeholder="opakování" data-lifts="${id}" data-k="r" value="${esc(draft.lifts[id]?.r ?? '')}"></div><p class="small muted" id="lr-${id}">${r}</p>`; }).join('')}</div>` : ''}`;
 }
 function liftCalc(id){
@@ -832,12 +952,13 @@ function qSummary(){
   const att = draftAttempts();
   return `<p class="muted">${PLACES[draft.place].i} ${PLACES[draft.place].n} · ${LEVELS[draft.level]} · ${DAYS.filter(d => draft.days[d.id]).map(d => d.s).join(', ')}</p>
   ${tpls.map(t => `<div class="card"><span class="tag p1">${TPL[t].tag}</span><h2 class="mt">${TPL[t].n}</h2>${resolveTpl(t, draft.place, P, att).map(x => `<div class="wl">${figSvg(FIG[x.ex], 'fig sm')}<b>${esc(EX[x.ex].name)}</b></div>`).join('')}</div>`).join('')}
+  ${lightDays(draft).size ? `<div class="card"><span class="tag p2">${TPL.R1.tag}</span><h2 class="mt">Lehký den (${DAYS.filter(d => lightDays(draft).has(d.id)).map(d => d.s).join(', ')})</h2><p class="small muted">Rozhýbání, pár lehkých cviků na záda a střed těla, protažení. Bez činek, asi 15 minut.</p></div>` : ''}
   <div class="note info">Tréninky se střídají. Každý cvik jde vyměnit za jiný. První váhy jsou opatrný ${EST}, v prvním tréninku si je dolaď tak, aby ti zbývala 2–3 opakování v zásobě.</div>`;
 }
 function canLeave(){
   const s = STEPS[step], n = dayCount(draft.days);
   if(s === 'days'){
-    if(n < 2 || n > 4){ toast('Vyber 2 až 4 tréninkové dny.'); return false; }
+    if(n < 1){ toast('Vyber aspoň jeden tréninkový den.'); return false; }
     if(draft.place === 'home' && !draft.dbs.length){ toast('Označ aspoň jednu váhu jednoruček. Když žádné nemáš, vrať se a zvol Bez vybavení.'); return false; }
   }
   return true;
@@ -851,11 +972,17 @@ function draftAttempts(){
 async function finishQuiz(){
   const first = !onboarded(), old = S.profile || {}, now = new Date().toISOString();
   if(!first) await autoBackup('pred-retestem');
-  const profile = { ...old, place:draft.place, level:draft.level, days:draft.days, bar:draft.bar, dbs:[...draft.dbs].sort((a, b) => a - b), bw:num(draft.bw) || null, limits:draft.limits,
+  const profile = { ...old, place:draft.place, level:draft.level, days:draft.days, bar:draft.bar, gymEq:draft.gymEq, style:draft.style, dbs:[...draft.dbs].sort((a, b) => a - b), bw:num(draft.bw) || null, limits:draft.limits,
                     slots:old.slots || {}, onboardingDoneAt:old.onboardingDoneAt || now, lastRetestAt:first ? null : now };
+  const meta = S.meta || defaultMeta();
+  if(!first && weekNeed(old) !== weekNeed(profile)){
+    const cur = mondayOf(today()), ds = doneSessions(); meta.weekNeed = { ...(meta.weekNeed || {}) };
+    if(ds.length) for(let w = mondayOf(ds[0].date); w < cur; w = addDays(w, 7)) meta.weekNeed[w] ??= weekNeed(old);
+    meta.weekNeed[cur] = Math.min(meta.weekNeed[cur] ?? weekNeed(old), weekNeed(profile));
+  }
   const attempts = draftAttempts();
   const exState = attempts.filter(a => a.weight).map(a => ({ exerciseId:a.ex, weight:startFromE1(EX[a.ex], epley(a.weight, a.value)), goal:EX[a.ex].rng[0], fails:0, updatedAt:now }));
-  try{ await writeStores({ meta:S.meta || defaultMeta(), settings:S.settings || defaultSettings(), profile, attempts, exState }); }
+  try{ await writeStores({ meta, settings:S.settings || defaultSettings(), profile, attempts, exState }); }
   catch(err){ toast('Uložení selhalo: ' + err.message); return; }
   S = await loadAll(); clearDraft(); choice = null; view = 'today'; render(); scrollTo(0, 0); toast(first ? 'Hotovo, plán je připravený!' : 'Dotazník uložen. Historie zůstala.');
 }
@@ -919,12 +1046,12 @@ function cycleInfo(d){
   const w = Math.floor(daysBetween(S.meta.cycleStart, mondayOf(d)) / 7);
   return w < 0 ? { index:0, week:1 } : { index:Math.floor(w / 6), week:w % 6 + 1 };
 }
-const isFull = s => s.type !== 'C';
+const isFull = s => s.type === 'P';
 function kindFor(d){
   if(cycleInfo(d).week === 6){
-    const mon = mondayOf(d), n = doneSessions().filter(s => s.date >= mon && s.date <= d && isFull(s)), need = dayCount(S.profile.days);
+    const mon = mondayOf(d), n = doneSessions().filter(s => s.date >= mon && s.date <= d && isFull(s)), need = fullCount(S.profile), light = lightDays(S.profile);
     if(n.some(s => s.kind === 'boss')) return 'deload';
-    const laterDays = DAYS.slice(DAYS.findIndex(x => x.id === dayIdOf(d)) + 1).some(x => S.profile.days[x.id]);
+    const laterDays = DAYS.slice(DAYS.findIndex(x => x.id === dayIdOf(d)) + 1).some(x => S.profile.days[x.id] && !light.has(x.id));
     return n.length >= need - 1 || !laterDays ? 'boss' : 'deload';
   }
   const last = doneSessions().filter(isFull).at(-1);
@@ -933,7 +1060,7 @@ function kindFor(d){
   return 'normal';
 }
 const KIND_NAME = { deload:'lehčí týden', boss:'boss', 'return':'návrat po pauze', intro:'rozjezd' };
-const tplsFor = P => dayCount(P.days) >= 4 ? ['H1','D1','H2','D2'] : ['A','B'];
+const tplsFor = P => fullCount(P) >= 4 ? ['H1','D1','H2','D2'] : ['A','B'];
 function nextTpl(short){
   const list = short ? ['C1','C2'] : tplsFor(S.profile);
   const last = [...(S.sessions || [])].filter(s => (s.status === 'done' && withResults().has(s.id)) || s.status === 'skipped').filter(s => list.includes(s.templateId)).sort((a, b) => (a.finishedAt || a.date).localeCompare(b.finishedAt || b.date)).at(-1);
@@ -944,6 +1071,7 @@ function nextTpl(short){
 function slotCands(slot, place, P){
   let c = CAND[place][slot] || [];
   const hasBar = place === 'gym' || P.bar;
+  if(place === 'gym' && Array.isArray(c)) c = c.filter(([ex]) => inGym(ex, P));
   if(slot === 'vpull' && place !== 'gym' && P.bar) c = [...c, ...LADDER.pull.nodes.map(n => [n.ex, 0])];
   if(typeof c === 'string') c = LADDER[c.slice(2)].nodes.map(n => [n.ex, 0]);
   const seen = new Set();
@@ -964,7 +1092,9 @@ function defaultFor(slot, place, P, used, extra){
     if(typeof raw === 'string') return null;
   }
   const c = slotCands(slot, place, P).filter(([ex]) => ok(ex));
-  return (c.filter(([, l]) => l <= P.level).at(-1) || [null])[0];
+  const fit = c.filter(([, l]) => l <= P.level), want = place === 'gym' && P.style !== 'mix' && P.style;
+  const isMach = ex => EX[ex].eq === 'mach' || EX[ex].assist, isFree = ex => ['db','bar'].includes(EX[ex].eq);
+  return ((want && fit.filter(([ex]) => want === 'mach' ? isMach(ex) : isFree(ex)).at(-1)) || fit.at(-1) || [null])[0];
 }
 function resolveTpl(tplId, place, P, extra=[]){
   const t = TPL[tplId], slots = [...t.slots, ...(P.level > 0 && t.extra ? t.extra : [])], used = new Set(), out = [];
@@ -1014,9 +1144,9 @@ function targetOf(exId, kind, place){
   if(light) g = Math.max(1, Math.round(g * 0.7));
   return mk === 'hold' ? { holdSec:g, lo, hi } : { reps:g, lo, hi };
 }
-function buildItem(slot, exId, kind, place, short){
+function buildItem(slot, exId, kind, place, short, rounds = SHORT_ROUNDS){
   const ex = EX[exId], t = targetOf(exId, kind, place), mk = kindOf(ex), P = S.profile;
-  let n = short ? SHORT_ROUNDS : ['intro','deload','return'].includes(kind) ? 2 : SMALL.includes(slot) && P.level === 0 ? 2 : 3;
+  let n = short ? rounds : ['intro','deload','return'].includes(kind) ? 2 : SMALL.includes(slot) && P.level === 0 ? 2 : 3;
   if(kind === 'boss') n = 1;
   const base = mk === 'weight' ? { weightKg:t.weightKg, reps:t.reps, lo:t.lo, hi:t.hi } : mk === 'hold' ? { holdSec:t.holdSec, lo:t.lo, hi:t.hi } : { reps:t.reps, lo:t.lo, hi:t.hi };
   const sets = [];
@@ -1030,7 +1160,7 @@ function buildItem(slot, exId, kind, place, short){
 const restOf = p => S.settings?.rest?.[p] ?? REST_DEFAULT[p];
 const listItem = (block, title, list) => ({ id:uuid(), refType:'list', refId:block, block, title, list, sets:[{}], restSec:0 });
 function buildPlan(o={}){
-  const P = S.profile, short = !!o.short, place = short ? 'none' : o.place || P.place, tplId = o.tpl || nextTpl(short), d = today(), kind = short ? 'normal' : kindFor(d);
+  const P = S.profile, light = !!o.light, short = !!o.short || light, place = short ? 'none' : o.place || P.place, tplId = light ? 'R1' : o.tpl || nextTpl(short), d = today(), kind = short ? 'normal' : kindFor(d);
   let items = [];
   if(short){
     const used = new Set();
@@ -1040,20 +1170,21 @@ function buildPlan(o={}){
         const i0 = known ? cur.i : Math.min(P.level, lad.nodes.length - 1); ex = null;
         for(let i = i0; i >= 0 && !ex; i--) if(!risky(lad.nodes[i].ex, P)) ex = lad.nodes[i].ex;
         if(!ex) ex = ['glute_bridge','bird_dog','dead_bug'].find(e => !used.has(e)); }
-      if(!ex || used.has(ex)) return null; used.add(ex); return buildItem('short', ex, 'normal', 'none', true);
+      if(!ex || used.has(ex)) return null; used.add(ex); return buildItem('short', ex, 'normal', 'none', true, light ? LIGHT_ROUNDS : SHORT_ROUNDS);
     }).filter(Boolean);
   } else if(kind === 'boss'){
     const used = new Set();
     for(const slot of BOSS_SLOTS){ const key = Object.keys(P.slots || {}).find(k => k.startsWith(place + '.') && k.endsWith('.' + slot)), pin = key && P.slots[key];
-      const ex = pin && !risky(pin, P) && !used.has(pin) ? pin : defaultFor(slot, place, P, used, []);
+      const ex = pin && !risky(pin, P) && !used.has(pin) && slotCands(slot, place, P).some(([e]) => e === pin) ? pin : defaultFor(slot, place, P, used, []);
       if(ex){ used.add(ex); items.push(buildItem(slot, ex, 'boss', place)); } }
   } else items = resolveTpl(tplId, place, P).map(x => buildItem(x.slot, x.ex, kind, place));
   // Do hodiny: nejdřív ubrat třetí série od konce
   if(!short) for(let i = items.length - 1; i > 0 && estimateSec(items) > 60 * 60 - 570; i--) if(items[i].sets.filter(x => !x.isWarmup).length > 2) items[i].sets.pop();
+  if(!short) while(items.length > 5 && estimateSec(items) > 60 * 60 - 570) items.pop();
   const wu = [...WARMUP[short ? 'short' : place]];
   if(items.some(it => EX[it.refId].risk.includes('wrists'))) wu.push('wrist');
-  const plan = [listItem('warmup', short ? 'Rychlá rozcvička' : 'Rozcvička', wu), ...items, ...(short ? [] : [listItem('cooldown', 'Protažení', COOLDOWN)])];
-  return { id:uuid(), date:d, type:short ? 'C' : 'P', templateId:kind === 'boss' ? 'BOSS' : tplId, baseTpl:tplId, place, kind, circuit:short, status:'planned', plan, estimatedMin:Math.round(estimateSec(plan, short) / 60) };
+  const plan = [listItem('warmup', short ? 'Rychlá rozcvička' : 'Rozcvička', wu), ...items, ...(short && !light ? [] : [listItem('cooldown', 'Protažení', COOLDOWN)])];
+  return { id:uuid(), date:d, type:light ? 'R' : short ? 'C' : 'P', templateId:kind === 'boss' ? 'BOSS' : tplId, baseTpl:tplId, place, kind, circuit:short, status:'planned', plan, estimatedMin:Math.round(estimateSec(plan, short) / 60) };
 }
 const tplName = id => id === 'BOSS' ? 'Boss 👹' : TPL[id]?.n || id;
 function estimateSec(plan, circuit){
@@ -1090,7 +1221,7 @@ const planKey = () => JSON.stringify([today(), choice, S.meta.pauses, S.profile,
 function todayPlan(){
   if(activePause() && !travelPause()) return null;
   if(!choice && !S.profile.days[dayIdOf(today())]) return null;
-  const o = choice || (travelPause() ? { short:true } : {}), k = planKey();
+  const o = choice || (travelPause() ? { short:true } : lightDays(S.profile).has(dayIdOf(today())) ? { light:true } : {}), k = planKey();
   if(_plan?.k !== k) _plan = { k, p:buildPlan(o) };
   return _plan.p;
 }
@@ -1098,7 +1229,7 @@ function weekView(d){
   const mon = mondayOf(d);
   return DAYS.map((x, i) => { const date = addDays(mon, i), ses = (S.sessions || []).filter(s => s.date === date), done = doneSessions().some(s => s.date === date);
     const st = done ? 'done' : ses.some(s => s.status === 'in_progress') ? 'run' : ses.some(s => s.status === 'skipped') ? 'skipped' : !S.profile.days[x.id] ? 'rest' : pausedOn(date) ? 'paused' : date < d ? (date < ymd(new Date(S.profile.onboardingDoneAt)) ? 'rest' : 'missed') : 'planned';
-    return { ...x, date, st }; });
+    return { ...x, date, st, light:lightDays(S.profile).has(x.id) }; });
 }
 function painAlert(){
   const from = addDays(today(), -14), c = {};
@@ -1122,11 +1253,12 @@ function vToday(){
       ${doneToday ? '<div class="note info">Dnes už máš odcvičeno ✅ Další trénink je navíc.</div>' : skipped ? '<div class="note">Dnešní trénink je označený jako vynechaný.</div>' : ''}
       ${{ intro:'<div class="note info">První 4 tréninky jsou kratší, ať si tělo zvykne. Nechej si v každé sérii 2–3 opakování v zásobě.</div>', deload:'<div class="note info">Lehčí týden: méně sérií a nižší váhy. Na konci týdne čeká boss 👹</div>',
           'return':'<div class="note info">Po delší pauze začínáme lehčeji. Příště se vrátíš na své váhy.</div>', boss:'<div class="note info"><b>Boss!</b> U každého cviku jedna série na co nejvíc v dobré technice. Skonči, když cítíš, že další opakování už by nebylo čisté. Porazíš ho, když se zlepšíš aspoň v 60 % testů.</div>' }[plan.kind] || ''}
+      ${plan.type === 'R' ? '<div class="note info">Dnes jen lehce, aby si svaly a klouby odpočinuly. Nemá tě to unavit.</div>' : ''}
       ${plan.circuit ? '<div class="note info">Kruhový trénink: od každého cviku jedna série, pak další kolo. Pauzy jen 20 s.</div>' : ''}
       ${plan.plan.map(it => it.refType === 'list' ? `<div class="pl"><b class="muted">${it.title}</b><div class="small muted">${itemSummary(it)}</div></div>`
         : `<div class="wl tapable" data-act="ex-detail" data-v="${it.refId}" data-id="${it.slot}">${figSvg(FIG[it.refId], 'fig sm')}<div class="grow"><b>${esc(it.title)}</b><div class="small muted">${itemSummary(it)}</div></div><span class="muted">›</span></div>`).join('')}
-      <label class="f">Kde dnes cvičíš?</label><div class="chips">${Object.entries(PLACES).map(([id, p]) => `<button class="chip sm ${!plan.circuit && plan.place === id ? 'on' : ''}" data-act="pick-place" data-v="${id}">${p.i} ${id === 'home' ? 'Doma' : p.n}</button>`).join('')}<button class="chip sm ${plan.circuit ? 'on' : ''}" data-act="pick" data-v="short">🧳 Krátký</button></div>
-      ${plan.kind === 'boss' ? '' : `<label class="f">Jiný trénink</label><div class="chips">${(plan.circuit ? ['C1','C2'] : tplsFor(S.profile)).map(t => `<button class="chip sm ${plan.templateId === t ? 'on' : ''}" data-act="pick-tpl" data-v="${t}">${TPL[t].n}</button>`).join('')}</div>`}</div>`;
+      <label class="f">Kde dnes cvičíš?</label><div class="chips">${Object.entries(PLACES).map(([id, p]) => `<button class="chip sm ${plan.type === 'P' && plan.place === id ? 'on' : ''}" data-act="pick-place" data-v="${id}">${p.i} ${id === 'home' ? 'Doma' : p.n}</button>`).join('')}<button class="chip sm ${plan.type === 'C' ? 'on' : ''}" data-act="pick" data-v="short">🧳 Krátký</button></div>
+      ${plan.kind === 'boss' ? '' : `<label class="f">Jiný trénink</label><div class="chips">${(plan.type === 'C' ? ['C1','C2'] : [...tplsFor(S.profile), 'R1']).map(t => `<button class="chip sm ${plan.templateId === t ? 'on' : ''}" data-act="pick-tpl" data-v="${t}">${TPL[t].n}</button>`).join('')}</div>`}</div>`;
   }
   const pa = painAlert();
   return `${navBar('today')}
@@ -1137,7 +1269,7 @@ function vToday(){
   ${needBk ? '<div class="note">Dlouho nemáš zálohu. <button class="btn" style="min-height:40px" data-act="export">Uložit zálohu</button></div>' : ''}
   ${away ? `<div class="card"><div class="between"><b>🏖️ Mimo domov od ${fmtDate(away.from)}</b><button class="btn" style="min-height:44px" data-act="pause-end">Jsem zpátky</button></div><p class="small muted">Místo plánu dostáváš krátké tréninky bez vybavení. Když je nestihneš, série týdnů se jen zmrazí.</p></div>` : ''}
   ${main}
-  <div class="card"><h3>Tento týden</h3><div class="week">${wk.map(w => `<div class="wd ${w.date === d ? 'now' : ''} st-${w.st}"><span>${w.s}</span><i>${{ done:'✅', run:'▶️', skipped:'–', paused:'❄️', missed:'✗', planned:'💪', rest:'·' }[w.st]}</i></div>`).join('')}</div></div>
+  <div class="card"><h3>Tento týden</h3><div class="week">${wk.map(w => `<div class="wd ${w.date === d ? 'now' : ''} st-${w.st}"><span>${w.s}</span><i>${{ done:'✅', run:'▶️', skipped:'–', paused:'❄️', missed:'✗', planned:w.light ? '🌿' : '💪', rest:'·' }[w.st]}</i></div>`).join('')}</div></div>
   ${!pause ? `<div class="row">${plan && !doneToday && !skipped && S.profile.days[dayIdOf(d)] ? '<button class="btn ghost" data-act="skip-today">Dnes vynechám</button>' : ''}<button class="btn ghost" data-act="pause-start">Nemoc / dovolená</button></div>` : ''}
   ${plan ? `<div class="footer"><div class="inner"><button class="btn" data-act="start" data-v="test">Zkušební</button><button class="btn primary" data-act="start" data-v="real">Start ▶</button></div></div>` : ''}`;
 }
@@ -1150,7 +1282,7 @@ function altsFor(slot, exId, place, used){
   if(slot === 'short') ids = EXL.map(e => e[0]).filter(id => EX[id].group === EX[exId].group && !EX[id].eq && !['dead_hang','neg_pullup','pullup','back_ext'].includes(id));
   else { ids = slotCands(slot, place, P).map(([e]) => e);
     if(slot === 'hpush' || slot === 'hpush2') ids.push(...LADDER.push.nodes.map(n => n.ex));
-    if(slot === 'core' || slot === 'side') ids.push('dead_bug', 'plank', 'side_plank', 'bird_dog', 'leg_raise'); }
+    if(slot === 'core' || slot === 'side') ids.push('dead_bug', 'plank', 'side_plank', 'bird_dog', 'leg_raise', ...(place === 'gym' && inGym('ab_m', P) ? ['ab_m'] : [])); }
   return [...new Set(ids)].filter(id => id !== exId && !used.has(id) && !risky(id, P));
 }
 function swapSheet(slot, exId, place, used, onPick, permanentOnly){
@@ -1270,6 +1402,7 @@ function setCard(it){
     : mk === 'hold' ? stepper('holdSec', inp.holdSec, 'Výdrž (s)' + side) + `<button class="btn block sw ${ACT.sw ? 'on' : ''}" data-act="sw">${ACT.sw ? '⏹ Stop' : '⏱ Stopky'}<span id="swv">${ACT.sw ? ' ' + Math.floor((Date.now() - ACT.sw) / 1000) + ' s' : ''}</span></button>` : stepper('reps', inp.reps, 'Opakování' + side);
   return `<div class="card cur"><h2>${esc(ex.name)}</h2><div class="figbox">${figSvg(FIG[ex.id])}</div>${howTo(ex, false)}
     ${it.first && k === 0 && mk === 'weight' ? '<div class="note info small">Poprvé: váha je jen odhad. Klidně ji změň tak, aby ti na konci série zbývala 2–3 opakování v zásobě.</div>' : ''}
+    ${ex.assist && k === 0 ? '<div class="note info small">Nastav na stroji takovou dopomoc, aby ti na konci série zbývala 2–3 opakování v zásobě.</div>' : ''}
     ${it.boss && !t.isWarmup ? '<div class="note small">Jedna série na co nejvíc. Skonči, dokud je technika čistá.' + (['squat_bar','bench_bar'].includes(ex.id) ? ' Jen s jistícími tyčemi nebo s parťákem.' : '') + '</div>' : ''}
     <div class="target"><span>${t.isWarmup ? 'Rozcvičovací série' : `${ACT.s.circuit ? 'Kolo' : 'Série'} ${wi} z ${wt}`}</span><b>${esc(targetText(it, t))}</b></div>
     <div class="inputs">${inputs}</div>
@@ -1484,8 +1617,8 @@ function wakeLockOff(){ try{ WL && WL.release(); }catch(e){} WL = null; }
    ===================================================================== */
 function computeProgress(s, sets){
   const out = { exState:[], changes:[], prs:0, events:[], xp:0 }, work = sets.filter(x => isWork(x) && hasResult(x)), now = new Date().toISOString();
-  out.xp += work.length * XP.set + (work.length ? (s.type === 'C' ? XP.short : XP.session) : 0);
-  const freeze = ['deload','return','boss'].includes(s.kind);
+  out.xp += work.length * XP.set + (work.length ? (s.type === 'P' ? XP.session : XP.short) : 0);
+  const freeze = ['deload','return','boss'].includes(s.kind) || s.type === 'R';
   for(const id of [...new Set(work.map(x => x.refId))]){
     const ex = EX[id], mk = kindOf(ex), l = work.filter(x => x.refId === id), v = l.map(valOf), min = Math.min(...v), hard = l.at(-1).feel === 'hard', planned = Math.max(...s.plan.filter(p => p.refId === id).map(p => p.sets.filter(t => !t.isWarmup).length), 1);
     // rekord
@@ -1508,8 +1641,9 @@ function computeProgress(s, sets){
     } else {
       const node = ladderNode(id), hi = Math.max(ex.rng[1], node?.n || 0), inc = mk === 'hold' ? 5 : 1, u = mk === 'hold' ? ' s' : ' opak.';
       const g = l.at(-1).target.reps ?? l.at(-1).target.holdSec ?? ex.rng[0];
-      if(min >= g && !hard) st.goal = Math.min(Math.max(hi, g), min + inc); else if(min < g * 0.7){ st.goal = Math.max(1, Math.round((min + g) / 2)); } else st.goal = g;
-      if(st.goal !== g) out.changes.push(`${st.goal > g ? '⬆️' : '⬇️'} ${ex.name}: příště ${st.goal}${u}`);
+      if(ex.assist && min >= ex.rng[1] && !hard){ st.goal = ex.rng[0]; out.changes.push(`⬆️ ${ex.name}: příště uber dopomoc o jeden stupeň`); }
+      else if(min >= g && !hard) st.goal = Math.min(Math.max(hi, g), min + inc); else if(min < g * 0.7){ st.goal = Math.max(1, Math.round((min + g) / 2)); } else st.goal = g;
+      if(st.goal !== g && !(ex.assist && min >= ex.rng[1])) out.changes.push(`${st.goal > g ? '⬆️' : '⬇️'} ${ex.name}: příště ${st.goal}${u}`);
     }
     out.exState.push(st);
   }
@@ -1591,13 +1725,13 @@ async function pauseEnd(){
 /* =====================================================================
    HRA: vše se dopočítává z historie
    ===================================================================== */
-const volume = l => l.reduce((a, x) => a + (x.actual.weightKg || 0) * (x.actual.reps || 0) * (EX[x.refId]?.mk === 'w2' ? 2 : 1) * (EX[x.refId]?.side ? 2 : 1), 0);
+const volume = l => l.reduce((a, x) => a + (x.actual.weightKg || 0) * (x.actual.reps || 0) * (EX[x.refId]?.mk === 'w2' || EX[x.refId]?.pair ? 2 : 1) * (EX[x.refId]?.side ? 2 : 1), 0);
 function streakInfo(){
-  const done = doneSessions(), need = dayCount(S.profile.days), cur = mondayOf(today()), out = { cur:0, best:0, ok:0, need, now:0, weeks:[], reached:{} };
+  const done = doneSessions(), need = weekNeed(S.profile), cur = mondayOf(today()), out = { cur:0, best:0, ok:0, need, now:0, weeks:[], reached:{} };
   const by = {}; for(const s of done) (by[mondayOf(s.date)] ||= new Set()).add(s.date);
-  out.now = by[cur]?.size || 0; if(!done.length) return out;
+  out.now = by[cur]?.size || 0; out.need = S.meta.weekNeed?.[cur] ?? need; if(!done.length) return out;
   for(let w = mondayOf(done[0].date); w <= cur; w = addDays(w, 7)){
-    const n = by[w]?.size || 0, paused = Array.from({ length:7 }, (_, i) => addDays(w, i)).some(d => pausedOn(d)), goal = Math.min(need, S.meta.weekNeed?.[w] ?? need); let st;
+    const n = by[w]?.size || 0, paused = Array.from({ length:7 }, (_, i) => addDays(w, i)).some(d => pausedOn(d)), goal = S.meta.weekNeed?.[w] ?? need; let st;
     if(n >= goal){ out.cur++; out.ok++; out.best = Math.max(out.best, out.cur); st = 'ok'; for(const b of [2,4,12,26]) if(out.cur >= b && !out.reached[b]) out.reached[b] = [...by[w]].sort()[goal - 1]; }
     else if(w === cur) st = 'cur'; else if(paused) st = 'frozen'; else { out.cur = 0; st = 'miss'; }
     out.weeks.push({ w, n, st });
@@ -1622,7 +1756,7 @@ function game(){
    STROM, CVIKY, PROGRES, PROFIL
    ===================================================================== */
 function vTree(){
-  const bw = S.profile.bw, hasBar = S.profile.bar || S.profile.place === 'gym';
+  const bw = S.profile.bw, hasBar = S.profile.bar || (S.profile.place === 'gym' && gymEq(S.profile).includes('bar'));
   const ladders = LADDERS.map(l => { const d = nodeDates(l), c = d.findIndex(x => !x), n = d.filter(Boolean).length;
     return `<div class="card"><div class="between tapable" data-act="tree" data-v="${l.id}"><h2 style="margin:0">${l.icon} ${l.name}</h2><span class="muted">${n}/${l.nodes.length} ${treeOpen === l.id ? '▾' : '▸'}</span></div>
       <div class="ladder">${l.nodes.map((_, i) => `<i class="${d[i] ? 'm' : i === c ? 'p' : ''}"></i>`).join('')}</div>
@@ -1650,6 +1784,7 @@ function placeExercises(p){ const s = new Set(); for(const k of Object.keys(CAND
 function vLib(){
   libPlace ||= S.profile.place; const ids = placeExercises(libPlace);
   return `${navBar('lib')}<h1>Cviky</h1><div class="chips">${Object.entries(PLACES).map(([id, p]) => chip(libPlace === id, 'lib-place', id, id === 'home' ? 'Doma' : p.n)).join('')}</div>
+  ${libPlace === 'gym' ? '<p class="small muted">Cviky podle vybavení tvojí posilovny. Seznam strojů upravíš v Profilu.</p>' : ''}
   ${Object.entries(GROUPS).map(([g, n]) => { const l = EXL.map(e => EX[e[0]]).filter(e => e.group === g && ids.has(e.id)); return l.length ? `<div class="card"><h2>${n}</h2>${l.map(e => { const st = stateOf(e.id);
     return `<div class="wl tapable" data-act="ex-detail" data-v="${e.id}">${figSvg(FIG[e.id], 'fig sm')}<div class="grow"><b>${esc(e.name)}</b>${st ? `<div class="small muted">příště ${st.weight ? wTxt(e, st.weight) + ' × ' : ''}${st.goal}${kindOf(e) === 'hold' ? ' s' : ''}</div>` : ''}</div><span class="muted">›</span></div>`; }).join('')}</div>` : ''; }).join('')}`;
 }
@@ -1700,7 +1835,7 @@ function vProgress(){
   const recs = used.map(id => ({ e:EX[id], b:kindOf(EX[id]) === 'weight' ? bestE1(id) : bestOf(id) })), bosses = done.filter(s => s.boss).reverse();
   return `${navBar('progress')}<h1>Progres</h1>
   <div class="result"><div><span>Level</span><b>${g.level.lvl}</b><span>${g.level.title}</span></div><div><span>XP</span><b>${g.xp.toLocaleString('cs-CZ')}</b><span>${g.n} tréninků</span></div><div><span>V řadě</span><b>${g.streak.cur} 🔥</b><span>nejdéle ${g.streak.best}</span></div></div>
-  <div class="card"><h2>Týdny</h2><p class="small muted">Týden se počítá, když máš odcvičeno ${g.streak.need}×. Týden s pauzou ❄️ sérii nepřeruší.</p>${g.streak.weeks.length ? `<div class="sdots">${g.streak.weeks.slice(-8).map(w => `<span><b>${{ ok:'🔥', cur:'⏳', frozen:'❄️', miss:'·' }[w.st]}</b><i>${fmtDate(w.w)}</i></span>`).join('')}</div>` : ''}</div>
+  <div class="card"><h2>Týdny</h2><p class="small muted">Týden se počítá, když máš odcvičeno ${g.streak.need}×.${dayCount(S.profile.days) >= 5 ? ' Jeden den tedy smí vypadnout.' : ''} Týden s pauzou ❄️ sérii nepřeruší.</p>${g.streak.weeks.length ? `<div class="sdots">${g.streak.weeks.slice(-8).map(w => `<span><b>${{ ok:'🔥', cur:'⏳', frozen:'❄️', miss:'·' }[w.st]}</b><i>${fmtDate(w.w)}</i></span>`).join('')}</div>` : ''}</div>
   <div class="card"><h2>Zlepšení v cviku</h2>${ex ? `<select data-prog>${used.map(id => `<option value="${id}" ${id === progEx ? 'selected' : ''}>${esc(EX[id].name)}</option>`).join('')}</select>${lineChart('c-ex', pts, kindOf(ex) === 'weight' ? 'kg' : kindOf(ex) === 'hold' ? 's' : 'opak.')}<p class="small muted">${kindOf(ex) === 'weight' ? 'Odhad maxima na jedno opakování, spočítaný z nejlepší série.' : 'Nejlepší série v tréninku.'}</p>` : '<p class="small muted">Objeví se po prvním tréninku.</p>'}</div>
   <div class="card"><h2>Série po týdnech</h2>${barChart('c-vol', bars, 'sérií')}</div>
   <div class="card"><h2>Osobní rekordy</h2>${recs.length ? `<table>${recs.map(({ e, b }) => `<tr><td>${esc(e.name)}</td><td class="n">${b ? (kindOf(e) === 'weight' ? `${fmt(b.w)} kg × ${b.r}` : `${b.value}${kindOf(e) === 'hold' ? ' s' : '×'}`) : '–'}<br><span class="small muted">${b ? fmtDate(b.date) : ''}</span></td></tr>`).join('')}</table>` : '<p class="small muted">Zatím nic.</p>'}</div>
@@ -1717,7 +1852,7 @@ function vProfile(){
     <button class="btn block" data-act="retest">Upravit plán a dotazník</button><p class="small muted">Historie i váhy zůstanou.</p>
     ${Object.keys(p.slots || {}).length ? '<button class="btn ghost block" data-act="slots-reset">Vrátit původní cviky (zrušit výměny)</button>' : ''}</div>
   <div class="card"><h2>Odznaky <span class="muted small">${Object.keys(g.earned).length} / ${BADGES.length}</span></h2><div class="badges">${BADGES.map(b => `<div class="badge ${g.earned[b.id] ? 'on' : ''}"><span class="bi">${g.earned[b.id] ? b.icon : '🔒'}</span><b>${b.name}</b><span class="small muted">${g.earned[b.id] ? fmtDate(g.earned[b.id]) : b.desc}</span></div>`).join('')}</div>
-    <details class="howto"><summary>Za co jsou body</summary><table>${[['Trénink', XP.session],['Krátký trénink', XP.short],['Každá série', XP.set],['Rekord', XP.pr],['Odemčení ve Stromu', XP.unlock],['Týden podle plánu', XP.week],['Poražený boss', XP.boss]].map(([a, b]) => `<tr><td>${a}</td><td class="n">+${b} XP</td></tr>`).join('')}</table></details></div>
+    <details class="howto"><summary>Za co jsou body</summary><table>${[['Trénink', XP.session],['Krátký trénink nebo lehký den', XP.short],['Každá série', XP.set],['Rekord', XP.pr],['Odemčení ve Stromu', XP.unlock],['Týden podle plánu', XP.week],['Poražený boss', XP.boss]].map(([a, b]) => `<tr><td>${a}</td><td class="n">+${b} XP</td></tr>`).join('')}</table></details></div>
   <div class="card"><h2>Pauzy a zvuk</h2>${Object.keys(REST_DEFAULT).map(k => `<div class="restrow"><span class="small">${REST_NAME[k]}</span><div class="rs"><button class="btn" data-act="rest-set" data-id="${k}" data-v="-15">−</button><b>${fmtTime(restOf(k))}</b><button class="btn" data-act="rest-set" data-id="${k}" data-v="15">+</button></div></div>`).join('')}
     ${tog('sound', st.sound !== false, 'Zvuk na konci pauzy', isIOS ? 'Hraje přes hudbu. Telefon nesmí být ztišený a appka musí zůstat otevřená.' : 'Appka musí zůstat otevřená.')}
     ${isIOS ? tog('soundStopsMusic', !!st.soundStopsMusic, 'Pípat i při ztišeném iPhonu', 'Pozor: zastaví hudbu ze Spotify a podobných aplikací.') : 'vibrate' in navigator ? tog('vibration', st.vibration !== false, 'Vibrace na konci pauzy') : ''}
@@ -1786,6 +1921,10 @@ $app.addEventListener('click', async e => {
     case 'q-count': draft.days = Object.fromEntries(DAY_PRESET[v].map(d => [d, true])); quizRender(); break;
     case 'q-day': draft.days[v] = !draft.days[v]; quizRender(); break;
     case 'q-db': draft.dbs = draft.dbs.includes(+v) ? draft.dbs.filter(x => x !== +v) : [...draft.dbs, +v].sort((a, b) => a - b); quizRender(); break;
+    case 'q-size': draft.gymEq = gymPreset(+v); quizRender(); break;
+    case 'q-eq': draft.gymEq = draft.gymEq.includes(v) ? draft.gymEq.filter(x => x !== v) : [...draft.gymEq, v]; quizRender(); break;
+    case 'q-gymopen': gymOpen = !gymOpen; quizRender(); break;
+    case 'q-style': draft.style = v; quizRender(); break;
     case 'q-bar': draft.bar = !draft.bar; quizRender(); break;
     case 'q-limit': draft.limits[v] = !draft.limits[v]; quizRender(); break;
     case 'back': step--; quizRender(true); break;
@@ -1794,7 +1933,7 @@ $app.addEventListener('click', async e => {
     case 'go': choice = null; view = v; render(); scrollTo(0, 0); break;
     case 'pick': choice = v === 'short' ? { short:true } : { place:S.profile.place }; keepScroll(); break;
     case 'pick-place': if(v === 'home' && !S.profile.dbs?.length) toast('Váhy domácích činek můžeš doplnit v Profilu.'); choice = { place:v, tpl:choice?.short ? undefined : choice?.tpl }; keepScroll(); break;
-    case 'pick-tpl': choice = v[0] === 'C' ? { short:true, tpl:v } : { place:choice?.place, tpl:v }; keepScroll(); break;
+    case 'pick-tpl': choice = v === 'R1' ? { light:true } : v[0] === 'C' ? { short:true, tpl:v } : { place:choice?.place, tpl:v }; keepScroll(); break;
     case 'ex-detail': exDetail(v, id); break;
     case 'start': await once(() => startSession(v)); break;
     case 'skip-today': confirmSheet('<h2>Vynechat dnešní trénink?</h2><p class="muted">Příště na tebe počká ten samý.</p>', 'Vynechat', async () => { const p = todayPlan(); if(!p) return; await writeStores({ sessions:[{ ...p, id:uuid(), status:'skipped', templateId:p.baseTpl }] }); S = await loadAll(); render(); }); break;
