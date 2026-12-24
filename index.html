@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="description" content="Tréninkový plán do posilovny, domů i bez vybavení. Zdarma, bez přihlášení, data jen v telefonu.">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cvičení">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Cvičení</title>
+<style>
+:root{
+  --bg:#0f1115; --card:#181b22; --card2:#20242d; --line:#2b303b;
+  --text:#e9ecf1; --muted:#9aa3b2; --accent:#ff8a3d; --accent2:#78c8ff;
+  --ok:#4ade80; --warn:#fbbf24; --bad:#f87171;
+  --r:16px; --tap:52px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#app{max-width:560px;margin:0 auto;padding:16px 14px 120px}
+h1{font-size:26px;margin:8px 0 4px}
+h2{font-size:20px;margin:0 0 10px}
+h3{font-size:17px;margin:0}
+p{margin:6px 0}
+.muted{color:var(--muted)} .small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:12px 0}
+.card.off{opacity:.55}
+.row{display:flex;gap:10px;align-items:center}
+.row>*{flex:1}
+.between{display:flex;justify-content:space-between;align-items:center;gap:10px}
+label.f{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input[type=number],input[type=text],select,textarea{
+  width:100%;min-height:var(--tap);background:var(--card2);color:var(--text);
+  border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:18px;font-family:inherit}
+textarea{min-height:80px;font-size:16px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent2);border-color:transparent}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--tap);
+  padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--text);
+  font-size:17px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#1a1208}
+.btn.ghost{background:transparent}
+.btn.block{width:100%}
+.btn:disabled{opacity:.4}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;min-width:52px;padding:0 14px;border-radius:999px;border:1px solid var(--line);
+  background:var(--card2);color:var(--text);font-size:15px;font-weight:600;cursor:pointer;font-family:inherit}
+.chip.on{background:var(--accent2);border-color:var(--accent2);color:#06202f}
+.chip.onA{background:var(--accent2);border-color:var(--accent2);color:#06202f}
+.chip.onB{background:var(--accent);border-color:var(--accent);color:#1a1208}
+.toggle{position:relative;width:62px;height:36px;flex:0 0 62px;border-radius:999px;background:var(--line);border:0;cursor:pointer}
+.toggle::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:#fff;transition:.15s}
+.toggle.on{background:var(--ok)} .toggle.on::after{left:30px}
+.est{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.03em;color:#1b1400;background:var(--warn);
+  border-radius:6px;padding:1px 6px;vertical-align:middle;margin-left:4px}
+.note{border-left:3px solid var(--warn);padding:8px 10px;background:#2a2412;border-radius:8px;font-size:14px;margin:8px 0}
+.note.bad{border-color:var(--bad);background:#2c1717}
+.note.info{border-color:var(--accent2);background:#13212b}
+.result{display:flex;gap:10px;margin-top:10px}
+.result>div{flex:1;background:var(--card2);border-radius:12px;padding:10px}
+.result b{display:block;font-size:22px}
+.result span{font-size:12px;color:var(--muted)}
+.steps{display:flex;gap:6px;margin:6px 0 14px}
+.steps i{flex:1;height:5px;border-radius:5px;background:var(--line)}
+.steps i.done{background:var(--accent)}
+.footer{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,var(--bg) 30%)}
+.footer .inner{max-width:560px;margin:0 auto;display:flex;gap:10px}
+.footer .inner .btn{flex:1}
+.footer .inner .btn.ghost{flex:0 0 auto}
+.ladder{display:flex;gap:4px;margin:10px 0 4px}
+.ladder i{flex:1;height:10px;border-radius:4px;background:var(--line)}
+.ladder i.m{background:var(--ok)} .ladder i.p{background:var(--warn)}
+.day{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.day:last-child{border:0}
+.day b{width:34px}
+.day .chips{flex:1;justify-content:flex-end}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:#2b3340;color:#fff;padding:12px 16px;border-radius:12px;font-size:15px;z-index:50;max-width:90%;
+  box-shadow:0 8px 30px #0008}
+.modal{position:fixed;inset:0;background:#000b;display:flex;align-items:flex-end;justify-content:center;z-index:40}
+.modal .sheet{background:var(--card);border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));
+  width:100%;max-width:560px}
+.modal .sheet .btn{margin-top:10px}
+.hero{text-align:center;padding:30px 0 10px}
+.hero .logo{font-size:56px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--muted);margin-right:4px}
+.tag.p1{background:var(--accent);color:#1a1208}
+.tag.p2{background:var(--accent2);color:#06202f}
+.tag.p3{background:#a78bfa;color:#160b33}
+.hidden{display:none}
+
+.nav{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:10px}
+.nav button{flex:1;min-height:42px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:600 16px inherit;font-family:inherit}
+.nav button.on{background:var(--card2);color:var(--text)}
+.bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:8px;transition:width .25s linear}
+.xpbar{margin:4px 0 6px}
+.pl{padding:8px 0;border-bottom:1px solid var(--line)} .pl:last-of-type{border:0}
+.pl-list b{color:var(--muted);font-weight:600}
+.week{display:flex;gap:4px;margin-top:10px}
+.wd{flex:1;text-align:center;background:var(--card2);border-radius:10px;padding:6px 0;font-size:13px}
+.wd span{display:block;color:var(--muted)} .wd b{display:block;font-size:16px} .wd i{display:block;font-style:normal;font-size:12px;min-height:16px}
+.wd.now{outline:2px solid var(--accent)} .wd.st-rest{opacity:.45} .wd.st-missed b{color:var(--bad)}
+.card.cur{border-color:var(--accent)}
+.target{display:flex;justify-content:space-between;align-items:baseline;background:var(--card2);border-radius:12px;padding:12px;margin:10px 0}
+.target b{font-size:24px}
+.inputs{display:flex;gap:10px;flex-wrap:wrap}
+.stp{flex:1 1 100%}
+.stp label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.stp-in{display:flex;gap:6px;align-items:center}
+.stp-in .btn{flex:0 0 52px;padding:0;font-size:24px}
+.stp-in input{text-align:center;font-size:22px;font-weight:700;padding:6px;min-width:0}
+.btn.sw{margin-top:10px} .btn.sw.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.chip.bad{background:var(--bad);border-color:var(--bad);color:#2c0a0a}
+.chip.sm{min-height:34px;min-width:0;padding:0 10px;font-size:13px}
+.chip.wu{opacity:.6} .chip.q-ok{border-color:var(--warn)} .chip.q-fail{border-color:var(--bad);color:var(--bad)} .chip.heavy{border-style:dashed}
+.pi{padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer} .pi:last-child{border:0}
+.pi.done b{color:var(--muted)} .pi.cur b{color:var(--accent)}
+.rest{position:sticky;top:6px;z-index:20;background:#13212b;border:2px solid var(--accent2);border-radius:var(--r);padding:12px 14px;margin:10px 0;box-shadow:0 8px 30px #0009}
+.rest-t{font-size:64px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;line-height:1.1}
+.rest .bar{margin:6px 0 8px} .rest .bar i{background:var(--accent2)}
+.restdone{background:var(--ok);color:#06240f;font-weight:700;text-align:center;border-radius:12px;padding:12px;margin:10px 0}
+ul.lst{margin:8px 0;padding-left:20px} ul.lst li{margin:4px 0}
+body.flash{animation:fl .5s 3}
+@keyframes fl{50%{background:var(--ok)}}
+
+.figbox{display:flex;flex-direction:column;align-items:center;background:#0b0d11;border-radius:12px;padding:8px;margin:10px 0}
+svg.fig{width:100%;max-width:240px;height:120px}
+svg.fig.sm{width:64px;height:48px;flex:0 0 64px}
+svg.fig .limb{stroke:var(--text);stroke-width:4;stroke-linecap:round}
+svg.fig .limb.torso{stroke-width:5}
+svg.fig .limb.back{stroke:var(--muted);opacity:.7}
+svg.fig .head{fill:var(--text)}
+svg.fig .eq{stroke:var(--accent2);stroke-width:3;stroke-linecap:round;fill:var(--accent2)}
+svg.fig .eq2{stroke:var(--accent2);stroke-width:2;fill:none}
+svg.fig .strap{stroke:var(--muted);stroke-width:1.5}
+svg.fig .floor{stroke:var(--line);stroke-width:3}
+svg.fig .plate{fill:none;stroke:var(--accent);stroke-width:3}
+svg.fig .band{stroke:var(--warn);stroke-width:2;fill:none;stroke-dasharray:4 3}
+svg.fig .arrow{stroke:var(--accent);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.fig-note{font-size:12px;color:var(--muted)}
+details.howto{margin:6px 0}
+details.howto a{text-decoration:none}
+details.howto summary{cursor:pointer;color:var(--accent2);font-weight:600;padding:6px 0}
+.wlist{margin:8px 0}
+.wl{display:flex;align-items:center;gap:10px;padding:4px 0;border-bottom:1px solid var(--line)} .wl:last-child{border:0}
+.wl .fig-note{display:none}
+.restrow{display:flex;align-items:center;gap:8px;margin:8px 0}
+.restrow>span{flex:1;min-width:0}
+.restrow .rs{flex:0 0 auto;display:flex;align-items:center;gap:4px}
+.restrow .rs .btn{width:44px;min-height:44px;padding:0;font-size:22px}
+.restrow .rs b{width:48px;text-align:center}
+.nav button{font-size:15px;padding:0 2px}
+.legend{display:flex;gap:14px;margin:6px 0 2px}
+.legend .lg{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;background:var(--line)}
+.legend .lg.m{background:var(--ok)} .legend .lg.p{background:var(--accent)}
+.tree{margin-top:8px}
+.node{display:flex;gap:8px;align-items:flex-start;position:relative;padding:6px 0;cursor:pointer}
+.node .dot{width:28px;height:28px;border-radius:50%;flex:0 0 28px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;background:var(--card2);border:2px solid var(--line);position:relative;z-index:1;margin-top:10px}
+.node.m .dot{background:var(--ok);border-color:var(--ok);color:#06240f}
+.node.p .dot{background:var(--accent);border-color:var(--accent);color:#1a1208;box-shadow:0 0 0 5px #ff8a3d33}
+.node:not(:last-child)::before{content:"";position:absolute;left:13px;top:44px;bottom:-16px;width:2px;background:var(--line)}
+.node.m:not(:last-child)::before{background:var(--ok)}
+.node.l{opacity:.5}
+.node .nt{flex:1;min-width:0;display:flex;flex-direction:column}
+.node .fig-note{display:none}
+.node.p .nt b{color:var(--accent)}
+svg.chart{width:100%;height:auto;margin-top:8px;overflow:visible}
+svg.chart .grid{stroke:var(--line);stroke-width:1}
+svg.chart .ax{fill:var(--muted);font-size:11px}
+svg.chart .ln{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+svg.chart .pt{fill:var(--accent);stroke:var(--card);stroke-width:2}
+svg.chart .br{fill:var(--accent2);opacity:.75} svg.chart .br.cur{opacity:1}
+svg.chart .hit{fill:transparent;cursor:pointer}
+.sdots{display:flex;gap:4px;margin:8px 0}
+.sdots span{flex:1;text-align:center;background:var(--card2);border-radius:8px;padding:4px 0}
+.sdots b{display:block;font-size:16px} .sdots i{display:block;font-style:normal;font-size:10px;color:var(--muted)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.badge{background:var(--card2);border-radius:12px;padding:8px;text-align:center;display:flex;flex-direction:column;gap:2px;opacity:.5}
+.badge.on{opacity:1;border:1px solid var(--accent)}
+.badge .bi{font-size:28px} .badge b{font-size:13px}
+.result span{display:block}
+.celebrate{align-items:center;overflow:hidden}
+.cel-card{background:var(--card);border:2px solid var(--accent);border-radius:20px;padding:20px;width:88%;max-width:420px;text-align:center;animation:pop .5s cubic-bezier(.2,1.6,.4,1);position:relative;z-index:2;max-height:85vh;overflow:auto}
+.cel{margin-bottom:10px} .cel-ic{font-size:64px;animation:glow 1.2s ease-in-out infinite alternate}
+@keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes glow{from{transform:scale(1);filter:drop-shadow(0 0 0 #ff8a3d)}to{transform:scale(1.12);filter:drop-shadow(0 0 18px #ff8a3d)}}
+.confetti{position:absolute;inset:0;pointer-events:none;z-index:1}
+.confetti i{position:absolute;top:-40px;font-style:normal;font-size:24px;animation:fall 2s linear infinite}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+.streak-mini{font-size:13px;color:var(--muted)}
+svg.fig .dbar{stroke:var(--accent);stroke-width:2} svg.fig .dbell{fill:var(--accent)}
+.opt{display:flex;width:100%;align-items:center;gap:12px;padding:12px;border:2px solid var(--line);background:var(--card2);color:var(--text);border-radius:14px;margin-top:8px;font:inherit;text-align:left;cursor:pointer}
+.opt.on{border-color:var(--accent2);background:#13212b} .opt>span:first-child{font-size:26px} .opt small{display:block;color:var(--muted)}
+.mt{margin-top:8px}.mt2{margin-top:14px} .grow{flex:1;min-width:0} .tapable{cursor:pointer} .sub{font-size:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.sheet.scroll,.modal .sheet{max-height:88vh;overflow:auto} .sheet .mt{margin-top:14px}
+.btn.sm{padding:0 6px;font-size:14px;min-height:44px} .chip.sm{min-height:44px} ol.lst{margin:8px 0;padding-left:22px} ol.lst li{margin:6px 0}
+.chip.heavy{border-color:var(--bad)} .nav{gap:2px} .nav button{font-size:14px;min-height:46px} .wd i{font-size:15px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<input type="file" id="importFile" accept="application/json,.json" class="hidden">
+<script>
+'use strict';
+/* =====================================================================
+   CVIČENÍ – appka pro běžné cvičení (posilovna / doma / bez vybavení)
+   Jeden HTML soubor, bez serveru, data jen v telefonu (IndexedDB „cviceni“).
+   Všechna čísla (rozsahy, startovní váhy, XP, kritéria) jsou ODHAD.
+   ===================================================================== */
+const APP_VERSION = '1.0.0';
+const APP_ID = 'cviceni';
+const SCHEMA_VERSION = 1;
+const DB_NAME = 'cviceni';
+const DB_VERSION = 1;
+const KEY_DRAFT = 'cviceni.draft', KEY_TEST = 'cviceni.testSession', KEY_AUTOBACKUP = 'cviceni.autoBackup';
+const SINGLETON_KEY = 'main';
+const STORES = { meta:null, profile:null, settings:null, exState:'exerciseId', sessions:'id', sets:'id', attempts:'id' };
+const SINGLETONS = ['meta','profile','settings'];
+
+const PLACES = { gym:{ n:'Posilovna', i:'🏋️', d:'stroje, činky, kladky' }, home:{ n:'Doma s jednoručkami', i:'🏠', d:'stačí jeden pár' }, none:{ n:'Bez vybavení', i:'🤸', d:'jen vlastní váha' } };
+const LEVELS = ['Začínám', 'Cvičím občas', 'Pravidelně'];
+const LIMIT_AREAS = [{ id:'knees', name:'Kolena' }, { id:'lower_back', name:'Záda / bedra' }, { id:'shoulders', name:'Ramena' }, { id:'elbows', name:'Lokty' }, { id:'wrists', name:'Zápěstí' }];
+const DAYS = [{id:'mon',s:'Po'},{id:'tue',s:'Út'},{id:'wed',s:'St'},{id:'thu',s:'Čt'},{id:'fri',s:'Pá'},{id:'sat',s:'So'},{id:'sun',s:'Ne'}];
+const DAY_LONG = { mon:'pondělí', tue:'úterý', wed:'středa', thu:'čtvrtek', fri:'pátek', sat:'sobota', sun:'neděle' };
+const DB_WEIGHTS = [1,2,3,4,5,6,7.5,8,9,10,12,12.5,14,15,16,18,20,22.5,24,25,28,30];
+
+/* ---------- Cviky ----------
+   mk: w = váha (činka/stroj), w1 = jedna jednoručka, w2 = pár jednoruček (váha jedné), r = opakování, rs = opak. na stranu, h = výdrž, hs = výdrž na stranu
+   eq: bar | mach | db | null;  rng = [od, do];  start = váha podle zkušeností;  prof = délka pauzy */
+const EXL = [
+  // nohy – dřepy
+  ['leg_press','Leg press','Leg press','w','mach',[10,15],[40,60,90],'main',['knees'],'legs'],
+  ['goblet','Dřep s jednoručkou','Goblet squat','w1','db',[8,12],[8,12,20],'main',['knees'],'legs'],
+  ['squat_bar','Dřep s velkou činkou','Barbell back squat','w','bar',[6,10],[20,30,50],'heavy',['knees','lower_back'],'legs'],
+  ['bw_squat','Dřep','Bodyweight squat','r',null,[10,15],null,'body',['knees'],'legs'],
+  ['slow_squat','Pomalý dřep (3 s dolů)','Tempo squat','r',null,[8,15],null,'body',['knees'],'legs'],
+  ['box_pistol','Dřep na jedné noze k židli','Single leg box squat','rs',null,[4,8],null,'body',['knees'],'legs'],
+  // nohy – výpady
+  ['lunge_db','Výpady vzad s jednoručkami','Dumbbell reverse lunge','w2','db',[8,12],[4,8,14],'main',['knees'],'legs'],
+  ['split_db','Výpad na místě s jednoručkami','Dumbbell split squat','w2','db',[8,12],[4,8,14],'main',['knees'],'legs'],
+  ['split_bw','Výpad na místě','Split squat','rs',null,[6,10],null,'body',['knees'],'legs'],
+  ['lunge_bw','Výpady vzad','Reverse lunge','rs',null,[6,12],null,'body',['knees'],'legs'],
+  ['leg_ext','Předkopávání na stroji','Leg extension','w','mach',[10,15],[20,30,45],'acc',['knees'],'legs'],
+  // zadní strana
+  ['back_ext','Záklony na lavici (hyperextenze)','Back extension','r',null,[8,15],null,'body',[],'hips'],
+  ['rdl_db','Rumunský mrtvý tah s jednoručkami','Dumbbell Romanian deadlift','w2','db',[8,12],[8,12,20],'main',['lower_back'],'hips'],
+  ['rdl_bar','Rumunský mrtvý tah s činkou','Romanian deadlift','w','bar',[6,10],[20,40,60],'heavy',['lower_back'],'hips'],
+  ['deadlift','Mrtvý tah','Deadlift','w','bar',[5,8],[40,50,80],'heavy',['lower_back'],'hips'],
+  ['leg_curl','Zakopávání na stroji','Leg curl','w','mach',[10,15],[15,25,40],'acc',[],'hips'],
+  ['bridge_db','Zvedání boků s jednoručkou','Dumbbell glute bridge','w1','db',[10,15],[8,14,24],'main',[],'hips'],
+  ['glute_bridge','Zvedání boků','Glute bridge','r',null,[10,15],null,'body',[],'hips'],
+  ['sl_bridge','Zvedání boků na jedné noze','Single leg glute bridge','rs',null,[6,12],null,'body',[],'hips'],
+  ['sl_rdl','Předklon na jedné noze','Single leg deadlift bodyweight','rs',null,[6,12],null,'body',[],'hips'],
+  // tlaky – hrudník
+  ['chest_press','Tlak na prsa na stroji','Chest press machine','w','mach',[8,12],[15,30,50],'main',[],'push'],
+  ['db_bench','Tlak s jednoručkami na lavici','Dumbbell bench press','w2','db',[8,12],[6,12,20],'main',['shoulders'],'push'],
+  ['bench_bar','Bench press','Bench press','w','bar',[6,10],[20,30,50],'heavy',['shoulders'],'push'],
+  ['floor_press','Tlak s jednoručkami vleže na zemi','Dumbbell floor press','w2','db',[8,12],[6,10,18],'main',[],'push'],
+  ['incline_pushup','Kliky s rukama výš','Incline push-up','r',null,[6,12],null,'body',['wrists'],'push'],
+  ['knee_pushup','Kliky na kolenou','Knee push-up','r',null,[6,12],null,'body',['wrists'],'push'],
+  ['pushup','Kliky','Push-up','r',null,[5,12],null,'body',['wrists','shoulders'],'push'],
+  ['decline_pushup','Kliky s nohama výš','Decline push-up','r',null,[6,12],null,'body',['wrists','shoulders'],'push'],
+  ['diamond_pushup','Kliky s dlaněmi u sebe','Diamond push-up','r',null,[5,10],null,'body',['wrists','elbows'],'push'],
+  // tlaky – ramena
+  ['shoulder_press','Tlak nad hlavu na stroji','Shoulder press machine','w','mach',[8,12],[10,20,35],'main',['shoulders'],'shoulders'],
+  ['db_press','Tlak s jednoručkami nad hlavu','Dumbbell shoulder press','w2','db',[8,12],[4,8,14],'main',['shoulders'],'shoulders'],
+  ['plank_tap','Dotyky ramen v podporu','Plank shoulder taps','rs',null,[6,10],null,'body',['wrists'],'shoulders'],
+  ['pike_pushup','Kliky do střechy','Pike push-up','r',null,[4,8],null,'body',['wrists','shoulders'],'shoulders'],
+  ['pike_elev','Kliky do střechy s nohama výš','Elevated pike push-up','r',null,[4,8],null,'body',['wrists','shoulders'],'shoulders'],
+  ['lateral_raise','Upažování s jednoručkami','Lateral raise','w2','db',[10,15],[2,5,8],'acc',['shoulders'],'shoulders'],
+  // tahy
+  ['lat_pulldown','Stahování kladky k hrudníku','Lat pulldown','w','mach',[8,12],[25,40,55],'main',[],'pull'],
+  ['seated_row','Přitahování kladky vsedě','Seated cable row','w','mach',[8,12],[25,40,55],'main',[],'pull'],
+  ['db_row','Přítahy jednoručky v opoře','One arm dumbbell row','w1','db',[8,12],[8,14,24],'main',[],'pull', { side:true }],
+  ['db_row2','Přítahy jednoruček v předklonu','Bent over dumbbell row','w2','db',[8,12],[6,10,18],'main',['lower_back'],'pull'],
+  ['pullover','Přetahování jednoručky vleže','Dumbbell pullover','w1','db',[10,15],[5,10,16],'acc',['shoulders'],'pull'],
+  ['prone_pulldown','Stahování vleže na břiše','Prone lat pulldown','r',null,[8,15],null,'body',[],'pull'],
+  ['reverse_angel','Andělíčci na břiše','Reverse snow angel','r',null,[8,15],null,'body',[],'pull'],
+  ['dead_hang','Vis na hrazdě','Dead hang','h',null,[10,30],null,'body',['shoulders'],'pull'],
+  ['neg_pullup','Pomalé spouštění ze shybu','Negative pull-up','r',null,[2,5],null,'body',['elbows','shoulders'],'pull'],
+  ['pullup','Shyby','Pull-up','r',null,[1,10],null,'body',['elbows','shoulders'],'pull'],
+  // břicho a střed těla
+  ['dead_bug','Mrtvý brouk','Dead bug','rs',null,[6,10],null,'acc',[],'core'],
+  ['plank','Plank','Plank','h',null,[20,45],null,'acc',[],'core'],
+  ['hollow_hold','Výdrž „lodička“ na zádech','Hollow body hold','h',null,[10,30],null,'acc',['lower_back'],'core'],
+  ['leg_raise','Zvedání nohou vleže','Lying leg raise','r',null,[6,12],null,'acc',['lower_back'],'core'],
+  ['side_plank','Boční plank','Side plank','hs',null,[15,40],null,'acc',[],'core'],
+  ['bird_dog','Ptačí pes','Bird dog','rs',null,[6,12],null,'acc',[],'core'],
+  // paže, lýtka
+  ['curl','Bicepsový zdvih','Dumbbell curl','w2','db',[8,12],[4,7.5,12],'acc',['elbows'],'arms'],
+  ['pushdown','Stahování kladky na triceps','Triceps pushdown','w','mach',[10,15],[10,15,25],'acc',['elbows'],'arms'],
+  ['overhead_tri','Triceps s jednoručkou za hlavou','Overhead triceps extension','w1','db',[10,15],[4,8,14],'acc',['elbows','shoulders'],'arms'],
+  ['calf_db','Výpony s jednoručkami','Dumbbell calf raise','w2','db',[10,15],[6,12,20],'acc',[],'legs'],
+  ['calf_bw','Výpony na špičky','Calf raise','r',null,[12,20],null,'acc',[],'legs'],
+];
+const EX = Object.fromEntries(EXL.map(([id, name, en, mk, eq, rng, start, prof, risk, group, o]) => [id, { id, name, en, mk, eq, rng, start, prof, risk, group, ...(o || {}) }]));
+const GROUPS = { legs:'Nohy', hips:'Hýždě a zadní stehna', push:'Hrudník', shoulders:'Ramena', pull:'Záda', core:'Břicho a střed těla', arms:'Paže' };
+
+/* ---------- Strom: cesty od nejlehčí varianty. Uzel je zvládnutý, když všechny série v tréninku (min. 2)
+   dosáhnou n, nebo jedna série 1,5× n. Další varianta se pak sama objeví v tréninku. ---------- */
+const LADDERS = [
+  { id:'push', name:'Kliky', icon:'💪', nodes:[['incline_pushup',12],['knee_pushup',12],['pushup',12],['decline_pushup',12],['diamond_pushup',10]] },
+  { id:'pull', name:'Shyby', icon:'🧗', bar:true, nodes:[['dead_hang',30],['neg_pullup',5],['pullup',3],['pullup',6],['pullup',10]] },
+  { id:'squat', name:'Dřepy', icon:'🦵', nodes:[['bw_squat',15],['slow_squat',15],['box_pistol',8]] },
+  { id:'lunge', name:'Výpady', icon:'🚶', nodes:[['split_bw',10],['lunge_bw',12]] },
+  { id:'hips', name:'Hýždě', icon:'🍑', nodes:[['glute_bridge',15],['sl_bridge',12],['sl_rdl',12]] },
+  { id:'shoulders', name:'Ramena', icon:'🏔️', nodes:[['plank_tap',10],['pike_pushup',8],['pike_elev',8]] },
+  { id:'core', name:'Střed těla', icon:'🧱', nodes:[['dead_bug',10],['plank',30],['plank',45],['hollow_hold',30],['leg_raise',12]] },
+].map(l => ({ ...l, nodes:l.nodes.map(([ex, n], i) => ({ id:`${l.id}.${ex}.${n}`, ex, n, i, ladder:l.id })) }));
+const LADDER = Object.fromEntries(LADDERS.map(l => [l.id, l]));
+// Síla podle odhadu maxima vůči tělesné váze (jen posilovna, když je zadaná tělesná váha)
+const STRENGTH = [
+  { id:'st_bench', ex:'bench_bar', icon:'🏋️', levels:[0.4,0.6,0.8,1,1.25] },
+  { id:'st_squat', ex:'squat_bar', icon:'🏋️', levels:[0.5,0.75,1,1.25,1.5] },
+  { id:'st_dead', ex:'deadlift', icon:'⚓', levels:[0.75,1,1.25,1.5,2] },
+];
+
+/* ---------- Výběr cviků: místo → slot → kandidáti [id, od jaké úrovně zkušeností]. L:xxx = cesta ze stromu.
+   Výchozí je poslední kandidát, na kterého zkušenosti stačí. Ostatní se nabízejí při výměně. ---------- */
+const CAND = {
+  gym:{
+    squat:[['bw_squat',0],['leg_press',0],['goblet',0],['squat_bar',1]], lunge:[['lunge_bw',0],['leg_ext',0],['split_db',0],['lunge_db',0]],
+    hinge:[['back_ext',0],['leg_curl',0],['rdl_db',0],['rdl_bar',1],['deadlift',2]], glute:[['glute_bridge',0],['back_ext',0],['bridge_db',0],['leg_curl',0]],
+    hpush:[['pushup',0],['chest_press',0],['db_bench',0],['bench_bar',1]], hpush2:[['bench_bar',1],['chest_press',0],['db_bench',0]],
+    vpush:[['pike_pushup',0],['shoulder_press',0],['db_press',0]], vpull:[['neg_pullup',0],['pullup',1],['lat_pulldown',0]],
+    hpull:[['db_row2',0],['db_row',0],['seated_row',0]], core:'L:core', side:[['bird_dog',0],['side_plank',0]],
+    delts:[['lateral_raise',0]], biceps:[['curl',0]], triceps:[['overhead_tri',0],['pushdown',0]], calves:[['calf_bw',0],['calf_db',0]],
+  },
+  home:{
+    squat:[['bw_squat',0],['slow_squat',0],['goblet',0]], lunge:[['lunge_bw',0],['split_db',0],['lunge_db',0]],
+    hinge:[['sl_rdl',0],['rdl_db',0]], glute:[['glute_bridge',0],['sl_bridge',0],['bridge_db',0]],
+    hpush:[['knee_pushup',0],['pushup',0],['floor_press',0]], hpush2:'L:push', vpush:[['pike_pushup',0],['db_press',0]],
+    vpull:[['prone_pulldown',0],['pullover',0]], hpull:[['db_row2',0],['db_row',0]], core:'L:core', side:[['bird_dog',0],['side_plank',0]],
+    delts:[['lateral_raise',0]], biceps:[['curl',0]], triceps:[['overhead_tri',0]], calves:[['calf_bw',0],['calf_db',0]],
+  },
+  none:{
+    squat:'L:squat', lunge:'L:lunge', hinge:'L:hips', glute:[['sl_bridge',1],['glute_bridge',0]], hpush:'L:push', hpush2:[['pushup',1],['knee_pushup',0]],
+    vpush:'L:shoulders', vpull:[['reverse_angel',0],['prone_pulldown',0]], hpull:[['prone_pulldown',0],['reverse_angel',0]], core:'L:core',
+    side:[['bird_dog',0],['side_plank',0]], delts:[], biceps:[], triceps:[], calves:[['calf_bw',0]],
+  },
+};
+const SLOT_NAME = { squat:'Dřep', lunge:'Výpad', hinge:'Zadní strana', glute:'Hýždě', hpush:'Hrudník', hpush2:'Hrudník', vpush:'Ramena', vpull:'Záda', hpull:'Záda', core:'Břicho', side:'Střed těla', delts:'Ramena', biceps:'Biceps', triceps:'Triceps', calves:'Lýtka' };
+const TPL = {
+  A:{ n:'Celé tělo A', tag:'celé tělo', slots:['squat','hpush','vpull','hinge','core'], extra:['biceps'] },
+  B:{ n:'Celé tělo B', tag:'celé tělo', slots:['lunge','vpush','hpull','glute','side'], extra:['triceps'] },
+  H1:{ n:'Horní polovina 1', tag:'horní polovina', slots:['hpush','vpull','vpush','hpull','biceps'] },
+  D1:{ n:'Dolní polovina 1', tag:'dolní polovina', slots:['squat','hinge','calves','core'], extra:['lunge'] },
+  H2:{ n:'Horní polovina 2', tag:'horní polovina', slots:['hpull','vpush','vpull','hpush2','triceps'] },
+  D2:{ n:'Dolní polovina 2', tag:'dolní polovina', slots:['lunge','glute','calves','side'], extra:['hinge'] },
+  C1:{ n:'Krátký 1', tag:'🧳 krátký', short:[['L:squat'],['L:push'],['L:hips'],['L:core']] },
+  C2:{ n:'Krátký 2', tag:'🧳 krátký', short:[['L:lunge'],['L:shoulders'],['reverse_angel'],['side_plank']] },
+};
+const SMALL = ['biceps','triceps','calves','delts'];
+const BOSS_SLOTS = ['squat','hpush','vpull','core'];
+const WARMUP = { gym:['general_warmup','arm_circles','cat_cow','easy_squat'], home:['march','arm_circles','cat_cow','easy_squat'], none:['march','arm_circles','cat_cow','easy_squat'], short:['march','arm_circles','easy_squat'] };
+const WU = { general_warmup:'Kolo, pás nebo švihadlo – 5 min', march:'Pochod na místě, kolena nahoru – 2 min', arm_circles:'Kroužení pažemi – 10× dopředu, 10× dozadu', cat_cow:'Kočka – 8×', easy_squat:'Lehké dřepy bez zátěže – 10×', wrist:'Rozcvičení zápěstí – 30 s',
+  pike_stretch:'Předklon vsedě – 30 s', chest_stretch:'Protažení hrudníku u zdi – 30 s na stranu', child:'Pozice dítěte – 30 s' };
+const COOLDOWN = ['child','chest_stretch','pike_stretch'];
+const REST_DEFAULT = { heavy:150, main:105, body:75, acc:60 };
+const REST_NAME = { heavy:'Velká činka', main:'Jednoručky a stroje', body:'Vlastní váha', acc:'Malé cviky a břicho' };
+const SHORT_REST = 20, SHORT_ROUNDS = 3;
+const XP = { session:100, short:50, set:5, pr:25, unlock:100, week:50, boss:500 };
+const BADGES = [
+  ['first','🚀','První trénink','Odcvič první trénink.', g => g.at(1)], ['s10','💪','10 tréninků','Odcvič 10 tréninků.', g => g.at(10)],
+  ['s25','🎽','25 tréninků','Odcvič 25 tréninků.', g => g.at(25)], ['s50','🏅','50 tréninků','Odcvič 50 tréninků.', g => g.at(50)],
+  ['s100','💯','100 tréninků','Odcvič 100 tréninků.', g => g.at(100)], ['w2','🔥','2 týdny v řadě','Dva týdny se splněným plánem.', g => g.streak.reached[2]],
+  ['w4','🔥','Měsíc v kuse','4 týdny v řadě.', g => g.streak.reached[4]], ['w12','🌋','12 týdnů v řadě','12 týdnů se splněným plánem.', g => g.streak.reached[12]],
+  ['w26','👑','Půl roku','26 týdnů v řadě.', g => g.streak.reached[26]], ['pr1','🏆','První rekord','Překonej svůj výkon.', g => g.prDate(1)],
+  ['pr25','📈','25 rekordů','Překonej svůj výkon 25×.', g => g.prDate(25)], ['un1','🔓','První odemčení','Zvládni uzel ve stromu v tréninku.', g => g.unlockDate(1)],
+  ['push12','🙌','Pořádné kliky','Zvládni uzel Kliky.', g => g.node('push.pushup.12')], ['pull1','🧗','První shyb','Udělej aspoň 1 shyb.', g => g.bestDate('pullup', 1)],
+  ['plank60','🧱','Minuta v planku','Vydrž plank 60 s.', g => g.bestDate('plank', 60)], ['ton50','🐘','50 tun','Zvedni dohromady 50 000 kg.', g => g.tonDate(50000)],
+  ['short','🧳','I na cestách','Odcvič krátký trénink.', g => g.shortDate], ['boss1','👹','První boss','Poraz bosse v 6. týdnu.', g => g.bossDate(1)], ['boss3','🐉','3 bossové','Poraz tři bosse.', g => g.bossDate(3)],
+].map(([id, icon, name, desc, test]) => ({ id, icon, name, desc, test }));
+
+const TIPS = {
+  leg_press:['Chodidla na šířku ramen, celá na desce.','Spouštěj, dokud bedra drží u opěrky.','Kolena nahoře úplně nezamykej.'],
+  goblet:['Jednoručku drž svisle u hrudníku.','Boky dozadu a dolů, paty zůstávají na zemi.','Kolena jdou ve směru špiček, hrudník nahoru.'],
+  squat_bar:['Činka leží na horní části zad, ne na krku.','Nastav jistící tyče ve stojanu.','Paty na zemi, kolena ve směru špiček, záda rovná.'],
+  bw_squat:['Chodidla na šířku ramen.','Boky dozadu, jako když si sedáš na židli.','Paty zůstávají na zemi, hrudník nahoru.'],
+  slow_squat:['Dolů počítej do tří.','Dole krátce zastav, pak se zvedni.','Kolena jdou ve směru špiček.'],
+  box_pistol:['Stůj zády k pevné židli, jedna noha vepředu ve vzduchu.','Pomalu si sedni na jedné noze a zase vstaň.','Když to nejde, lehce se přidrž.'],
+  lunge_db:['Činky visí podél těla.','Dlouhý krok dozadu, koleno těsně nad zem.','Váha na patě přední nohy. Počítej opakování na každou nohu.'],
+  split_db:['Jedna noha vepředu, druhá vzadu na špičce.','Klesej svisle dolů, trup rovně.','Opakování počítej na každou nohu.'],
+  split_bw:['Jedna noha vepředu, druhá vzadu na špičce.','Klesej svisle dolů, trup rovně.','Pro rovnováhu se klidně přidrž zdi.'],
+  lunge_bw:['Dlouhý krok dozadu, koleno těsně nad zem.','Odraz se patou přední nohy zpátky.','Nohy střídej.'],
+  leg_ext:['Kolena v ose otáčení stroje.','Nohy natáhni bez švihu.','Pomalu zpět.'],
+  back_ext:['Opěrka těsně pod boky.','Předkloň se s rovnými zády.','Zvedni se jen do roviny, nezakláněj se.'],
+  rdl_db:['Kolena mírně pokrčená, boky tlač dozadu.','Činky klouzají těsně podél nohou.','Záda rovná. Jdi jen tak hluboko, dokud je udržíš.'],
+  rdl_bar:['Kolena mírně pokrčená, boky tlač dozadu.','Činka jede těsně podél nohou.','Záda rovná celou dobu.'],
+  deadlift:['Činka nad středem chodidla, těsně u holení.','Záda rovná, zem odtlač nohama.','Nahoře dopni boky, nezakláněj se.'],
+  leg_curl:['Válec těsně nad patami.','Přitahuj bez švihu.','Pomalu zpět.'],
+  bridge_db:['Lehni si na záda, jednoručku polož na boky a drž ji.','Zatlač patami a zvedni boky do roviny.','Nahoře na vteřinu stáhni hýždě.'],
+  glute_bridge:['Leh na zádech, paty blízko u hýždí.','Zatlač patami a zvedni boky do roviny.','Nahoře na vteřinu stáhni hýždě.'],
+  sl_bridge:['Jedna noha pokrčená, druhá natažená.','Boky zvedej rovně, nenaklánějí se.','Pak vyměň nohu.'],
+  sl_rdl:['Stůj na jedné noze s mírně pokrčeným kolenem.','Předkloň se s rovnými zády, druhá noha jde dozadu.','Pro rovnováhu se klidně přidrž zdi.'],
+  chest_press:['Madla ve výšce středu hrudníku.','Lopatky opřené, ramena dolů.','Tlač dopředu a pomalu se vracej.'],
+  db_bench:['Lopatky stažené k sobě, chodidla pevně na zemi.','Lokty asi 45° od těla, ne úplně do stran.','Činky spouštěj pomalu k hrudníku.'],
+  bench_bar:['Lopatky stažené k sobě a dolů, chodidla na zemi.','Činku spouštěj na spodní část hrudníku.','Cvič s jistícími tyčemi nebo s parťákem.'],
+  floor_press:['Leh na zádech, kolena pokrčená.','Spouštěj, dokud se paže lehce nedotknou země.','Lokty asi 45° od těla.'],
+  incline_pushup:['Ruce na pevné lavici, stole nebo zdi. Čím výš, tím lehčí.','Tělo rovně jako prkno.','Lokty míří šikmo dozadu.'],
+  knee_pushup:['Kolena na podložce, tělo od kolen rovně.','Hrudník skoro k zemi.','Boky nepadají ani netrčí.'],
+  pushup:['Ruce o kousek širší než ramena.','Tělo rovně, břicho zpevněné.','Hrudník skoro k zemi.'],
+  decline_pushup:['Nohy na pevné lavici nebo židli.','Tělo rovně, boky nepadají.','Čím výš nohy, tím těžší.'],
+  diamond_pushup:['Dlaně pod hrudníkem blízko u sebe.','Lokty podél těla.','Když bolí zápěstí nebo lokty, dej ruce dál od sebe.'],
+  shoulder_press:['Záda opřená, břicho zpevněné.','Tlač nahoru, ramena netahej k uším.','Pomalu dolů k úrovni uší.'],
+  db_press:['Zpevni břicho a hýždě, nezakláněj se.','Tlač z úrovně uší nahoru.','Lokty mírně před tělem.'],
+  plank_tap:['Podpor na propnutých rukou, nohy široko.','Střídavě se dotýkej protějšího ramene.','Boky se skoro nehýbou.'],
+  pike_pushup:['Boky vysoko, tělo do obráceného V.','Hlava míří mírně před dlaně.','Začni s malým rozsahem.'],
+  pike_elev:['Nohy na pevné židli, boky nad rameny.','Hlava míří před dlaně.','Pomalu dolů, bez pádu na hlavu.'],
+  lateral_raise:['Lokty mírně pokrčené.','Zvedej jen do výšky ramen.','Bez švihu, raději lehčí váhu.'],
+  lat_pulldown:['Stehna zapřená pod válcem.','Lokty táhni dolů, tyč k horní části hrudníku.','Nezakláněj se a pomalu vracej.'],
+  seated_row:['Záda rovná, hrudník nahoru.','Přitáhni k břichu a stáhni lopatky.','Pomalu vracej, nehoupej se.'],
+  db_row:['Koleno a ruka opřené o lavici nebo židli, záda rovná.','Loket táhni podél těla k boku.','Pak vyměň ruku. Opakování počítej na každou ruku.'],
+  db_row2:['Předklon s rovnými zády, kolena mírně pokrčená.','Lokty táhni podél těla.','Nahoře stáhni lopatky.'],
+  pullover:['Leh na zádech, jednoručku drž oběma rukama nad hrudníkem.','Skoro propnutýma rukama ji spusť za hlavu.','Jen tak daleko, dokud bedra zůstávají na zemi.'],
+  prone_pulldown:['Leh na břiše, ruce natažené dopředu, hrudník mírně zvednutý.','Lokty táhni k bokům, jako u stahování kladky.','Nahoře stáhni lopatky.'],
+  reverse_angel:['Leh na břiše, čelo nad zemí.','Natažené ruce veď obloukem od hlavy k bokům a zpět.','Ruce po celou dobu ve vzduchu.'],
+  dead_hang:['Hrazdu drž pevně, ruce na šíři ramen.','Ramena mírně stáhni od uší.','Dýchej klidně.'],
+  neg_pullup:['Nahoru si pomoz výskokem nebo ze židle.','Dolů se spouštěj 3–5 vteřin.','Když už to nejde brzdit, sérii ukonči.'],
+  pullup:['Začni z plného visu, lopatky nejdřív dolů.','Brada nad hrazdu, bez švihu.','Pomalu dolů.'],
+  dead_bug:['Leh na zádech, bedra přitlačená k zemi.','Spouštěj protější ruku a nohu.','Když se bedra zvedají, zkrať pohyb.'],
+  plank:['Lokty pod rameny, tělo v jedné rovině.','Stáhni břicho a hýždě.','Dýchej, boky nepadají.'],
+  hollow_hold:['Bedra přitlačená k zemi.','Ruce a nohy natažené kousek nad zemí.','Když se bedra zvednou, pokrč kolena.'],
+  leg_raise:['Ruce pod hýžděmi, bedra u země.','Nohy zvedni svisle nahoru.','Pomalu dolů, jen dokud bedra drží u země.'],
+  side_plank:['Loket pod ramenem, tělo v jedné rovině.','Boky drž nahoře.','Lehčí verze: pokrčená kolena na zemi.'],
+  bird_dog:['Na všech čtyřech, záda rovná.','Natáhni protější ruku a nohu.','Na vteřinu zastav, pak vyměň strany.'],
+  curl:['Lokty u těla, nehýbou se.','Zvedni bez švihu.','Pomalu dolů až do natažení.'],
+  pushdown:['Lokty u těla.','Stáhni dolů do propnutí.','Pomalu zpět, ramena se nehýbou.'],
+  overhead_tri:['Jednoručku drž oběma rukama nad hlavou.','Lokty míří dopředu, spouštěj za hlavu.','Neprohýbej se v zádech.'],
+  calf_db:['Činky podél těla.','Zvedni se na špičky co nejvýš.','Nahoře na vteřinu zastav.'],
+  calf_bw:['Přidrž se zdi.','Zvedni se na špičky co nejvýš.','Nahoře na vteřinu zastav.'],
+};
+
+/* ---------- Nákresy: úhly 0 = doprava, 90 = dolů; p = boky, t = trup, a = paže, l = nohy ---------- */
+const SEG = { t:24, ua:14, fa:13, th:16, sh:16, head:6 };
+const P_PLANK = { p:[60,60], t:-29, a:[90,90], l:[151,151], eq:[['floor','w']] };
+const P_QUAD = { p:[50,60], t:-27, a:[90,90], l:[90,180], eq:[['floor','w']] };
+const P_STAND = { t:-90, a:[90,90], l:[90,90], eq:[['floor','f']] };
+const FIG = {
+  leg_press:{ p:[48,66], t:-140, a:[70,40], l:[-75,-15], eq:[['sled','f'],['seat','p']], arrow:'up' },
+  goblet:{ p:[52,64], t:-65, a:[75,-45], l:[5,100], eq:[['db','w'],['floor','f']], arrow:'up' },
+  squat_bar:{ p:[55,62], t:-55, a:[150,-60], l:[5,100], eq:[['barbell','n',[-7,3]],['floor','f']], arrow:'up' },
+  bw_squat:{ p:[52,64], t:-62, a:[5,5], l:[5,100], eq:[['floor','f']], arrow:'up' },
+  slow_squat:{ p:[52,64], t:-62, a:[5,5], l:[5,100], eq:[['floor','f']], arrow:'down', note:'3 vteřiny dolů' },
+  box_pistol:{ p:[52,60], t:-60, a:[5,5], l:[15,100], l2:[-5,-5], eq:[['boxf','p','f'],['floor','f']], arrow:'up' },
+  lunge_db:{ p:[55,58], t:-88, a:[95,85], l:[5,92], l2:[100,178], eq:[['db','w'],['floor','f']], arrow:'down' },
+  split_db:{ p:[55,58], t:-88, a:[95,85], l:[20,92], l2:[110,160], eq:[['db','w'],['floor','f']], arrow:'down' },
+  split_bw:{ p:[55,58], t:-88, a:[70,-60], l:[20,92], l2:[110,160], eq:[['floor','f']], arrow:'down' },
+  lunge_bw:{ p:[55,58], t:-88, a:[95,85], l:[5,92], l2:[100,178], eq:[['floor','f']], arrow:'down' },
+  leg_ext:{ p:[50,58], t:-100, a:[80,80], l:[0,20], eq:[['seat','p'],['pad','f'],['floor',[0,92]]], arrow:'up' },
+  back_ext:{ p:[58,48], t:12, a:[120,-40], l:[132,132], eq:[['pad','p',[-4,8]],['floor','f']], arrow:'up' },
+  rdl_db:{ p:[45,52], t:-12, a:[95,95], l:[80,95], eq:[['db','w'],['floor','f']], arrow:'up' },
+  rdl_bar:{ p:[45,52], t:-12, a:[95,95], l:[80,95], eq:[['barbell','w'],['floor','f']], arrow:'up' },
+  deadlift:{ p:[50,52], t:-40, a:[90,90], l:[50,110], eq:[['barbell','w'],['floor','f']], arrow:'up' },
+  leg_curl:{ p:[56,56], t:180, a:[80,20], l:[0,-60], face:'down', eq:[['bench','p'],['pad','f'],['floor',[0,86]]], arrow:'up' },
+  bridge_db:{ p:[60,62], t:155, a:[3,0], l:[-20,85], eq:[['db','p',[0,-7]],['floor','f']], arrow:'up' },
+  glute_bridge:{ p:[60,62], t:155, a:[3,0], l:[-20,85], eq:[['floor','f']], arrow:'up' },
+  sl_bridge:{ p:[60,62], t:155, a:[3,0], l:[-20,85], l2:[-25,-25], eq:[['floor','f']], arrow:'up' },
+  sl_rdl:{ p:[52,52], t:-5, a:[90,90], l:[88,92], l2:[180,180], eq:[['floor','f']], arrow:'up' },
+  chest_press:{ p:[50,60], t:-95, a:[20,-15], l:[0,90], eq:[['seat','p'],['mbar','w'],['floor','f']], arrow:'fwd' },
+  db_bench:{ p:[55,60], t:180, a:[-90,-90], l:[15,100], eq:[['db','w'],['bench','p'],['floor','f']], arrow:'up' },
+  bench_bar:{ p:[55,60], t:180, a:[-90,-90], l:[15,100], eq:[['barbell','w'],['bench','p'],['floor','f']], arrow:'up' },
+  floor_press:{ p:[60,70], t:180, a:[-90,-90], l:[-50,65], eq:[['db','w'],['floor',[0,73]]], arrow:'up' },
+  incline_pushup:{ p:[55,52], t:-42, a:[60,60], l:[138,138], eq:[['boxf','w','f'],['floor','f']], arrow:'down' },
+  knee_pushup:{ p:[56,66], t:-26, a:[90,90], l:[154,200], eq:[['floor','w']], arrow:'down' },
+  pushup:{ ...P_PLANK, arrow:'down' },
+  decline_pushup:{ p:[60,52], t:0, a:[90,90], l:[176,176], eq:[['boxf','f','w'],['floor','w']], arrow:'down' },
+  diamond_pushup:{ ...P_PLANK, arrow:'down', note:'dlaně u sebe' },
+  shoulder_press:{ p:[50,62], t:-90, a:[-35,-90], l:[0,90], eq:[['seat','p'],['mbarh','w'],['floor','f']], arrow:'up' },
+  db_press:{ t:-90, a:[-40,-90], a2:[-140,-90], l:[80,90], l2:[100,90], eq:[['db','w'],['db','w2'],['floor','f']], front:true, arrow:'up' },
+  plank_tap:{ ...P_PLANK, a2:[70,-150] },
+  pike_pushup:{ p:[60,40], t:25, a:[150,60], l:[117,117], eq:[['floor','w']], arrow:'down' },
+  pike_elev:{ p:[60,42], t:62, a:[125,50], l:[160,160], eq:[['boxf','f','w'],['floor','w']], arrow:'down' },
+  lateral_raise:{ t:-90, a:[0,5], a2:[180,175], l:[80,90], l2:[100,90], eq:[['db','w'],['db','w2'],['floor','f']], front:true, arrow:'up' },
+  lat_pulldown:{ p:[55,66], t:-95, a:[-35,-100], l:[0,90], eq:[['seat','p'],['cable','w',[0,-26]],['mbarh','w'],['floor','f']], arrow:'down' },
+  seated_row:{ p:[46,64], t:-92, a:[60,-15], l:[-12,25], eq:[['seat','p'],['cable','w',[36,0]],['mbar','w'],['floor',[0,84]]], arrow:'back' },
+  db_row:{ p:[48,50], t:-12, a:[80,80], a2:[190,75], l:[85,95], eq:[['db','w2'],['boxf','w','f'],['floor','f']], arrow:'up' },
+  db_row2:{ p:[45,54], t:-25, a:[165,70], l:[65,105], eq:[['db','w'],['floor','f']], arrow:'up' },
+  pullover:{ p:[60,70], t:180, a:[-130,-160], l:[-50,65], eq:[['db','w'],['floor',[0,73]]], arrow:'up' },
+  prone_pulldown:{ p:[56,70], t:-10, a:[160,20], l:[178,178], eq:[['floor',[0,75]]], arrow:'back' },
+  reverse_angel:{ p:[56,70], t:-10, a:[-15,-15], a2:[190,175], l:[178,178], eq:[['floor',[0,75]]], arrow:'rot' },
+  dead_hang:{ t:-90, a:[-80,-90], a2:[-100,-90], l:[90,90], eq:[['hbar','w']], front:true },
+  neg_pullup:{ t:-90, a:[50,-75], a2:[130,-105], l:[95,90], l2:[85,90], eq:[['hbar','w']], front:true, arrow:'down' },
+  pullup:{ t:-90, a:[-25,-90], a2:[-155,-90], l:[95,90], l2:[85,90], eq:[['hbar','w']], front:true, arrow:'up' },
+  dead_bug:{ p:[60,70], t:180, a:[-90,-90], a2:[-165,-165], l:[-85,0], l2:[-12,-12], eq:[['floor',[0,73]]] },
+  plank:{ p:[58,66], t:-14, a:[90,0], l:[166,166], eq:[['floor','w']] },
+  hollow_hold:{ p:[60,70], t:-165, a:[-170,-170], l:[-15,-15], eq:[['floor',[0,75]]] },
+  leg_raise:{ p:[56,70], t:180, a:[5,5], l:[-60,-60], eq:[['floor',[0,73]]], arrow:'up' },
+  side_plank:{ p:[60,58], t:-160, a:[90,0], a2:[-90,-90], l:[24,24], eq:[['floor','w']], front:true },
+  bird_dog:{ p:[50,60], t:-8, a:[90,90], a2:[-10,-10], l:[90,180], l2:[180,180], eq:[['floor','w']] },
+  curl:{ t:-90, a:[88,-35], l:[90,90], eq:[['db','w'],['floor','f']], arrow:'up' },
+  pushdown:{ t:-85, a:[85,60], l:[90,90], eq:[['cable','w',[8,-60]],['mbarh','w'],['floor','f']], arrow:'down' },
+  overhead_tri:{ t:-90, a:[-80,-165], l:[90,90], eq:[['db','w'],['floor','f']], arrow:'up' },
+  calf_db:{ t:-90, a:[90,90], l:[90,90], eq:[['db','w'],['floor','f',[0,5]]], arrow:'up' },
+  calf_bw:{ t:-90, a:[60,-20], l:[90,90], eq:[['wall','w'],['floor','f',[0,5]]], arrow:'up' },
+  general_warmup:{ t:-80, a:[60,-30], a2:[120,160], l:[60,120], l2:[120,80], eq:[['floor',[0,96]]] },
+  march:{ t:-90, a:[60,-40], a2:[130,60], l:[0,90], l2:[90,90], eq:[['floor','f2']] },
+  arm_circles:{ t:-90, a:[-20,-20], a2:[200,200], l:[80,90], l2:[100,90], eq:[['floor','f']], front:true, arrow:'rot' },
+  cat_cow:{ ...P_QUAD, arrow:'up' }, easy_squat:{ p:[52,62], t:-65, a:[5,5], l:[10,100], eq:[['floor','f']], arrow:'up' },
+  wrist:{ ...P_QUAD }, pike_stretch:{ p:[45,70], t:-15, a:[5,5], l:[0,0], eq:[['floor',[0,73]]] },
+  chest_stretch:{ t:-90, a:[180,180], l:[90,90], eq:[['wall','w'],['floor','f']] },
+  child:{ p:[45,60], t:25, a:[2,2], l:[30,170], eq:[['floor','f']] },
+};
+const rad = d => d * Math.PI / 180;
+const mv = (pt, ang, len) => [pt[0] + Math.cos(rad(ang)) * len, pt[1] + Math.sin(rad(ang)) * len];
+function figSvg(f, cls='fig'){
+  if(!f) return '';
+  const p = f.p || [60, 50];
+  const n = mv(p, f.t, SEG.t), h = mv(n, f.t, SEG.head + 2);
+  const arm = a => { const e = mv(n, a[0], SEG.ua); return [e, mv(e, a[1], SEG.fa)]; };
+  const leg = l => { const k = mv(p, l[0], SEG.th); return [k, mv(k, l[1], SEG.sh)]; };
+  const A = arm(f.a), A2 = f.a2 ? arm(f.a2) : null, Lg = leg(f.l), L2 = f.l2 ? leg(f.l2) : null;
+  const anchors = { w:A[1], w2:(A2 || A)[1], f:Lg[1], f2:(L2 || Lg)[1], n, p };
+  const at = x => Array.isArray(x) ? x : anchors[x];
+  const pts = [p, n, h, ...A, ...Lg, ...(A2 || []), ...(L2 || [])];
+  const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+  let x0 = Math.min(...xs) - 10, x1 = Math.max(...xs) + 10, y0 = Math.min(...ys) - 10, y1 = Math.max(...ys) + 8;
+  const eqSvg = [];
+  for(const e of f.eq || []){
+    const [type, an, extra] = e; let q = at(an);
+    if(type === 'bar'){ eqSvg.push(`<circle cx="${q[0]}" cy="${q[1]}" r="3" class="eq"/>`); y0 = Math.min(y0, q[1] - 6); }
+    if(type === 'hbar'){ eqSvg.push(`<line x1="${x0}" y1="${q[1]}" x2="${x1}" y2="${q[1]}" class="eq"/>`); }
+    if(type === 'rings'){ eqSvg.push(`<line x1="${q[0]}" y1="${q[1] - 4}" x2="${q[0]}" y2="${q[1] - 30}" class="strap"/><circle cx="${q[0]}" cy="${q[1]}" r="4" class="eq2"/>`); y0 = Math.min(y0, q[1] - 30); }
+    if(type === 'pbars'){ eqSvg.push(`<line x1="${q[0] - 18}" y1="${q[1] + 1}" x2="${q[0] + 18}" y2="${q[1] + 1}" class="eq"/><line x1="${q[0] - 14}" y1="${q[1] + 1}" x2="${q[0] - 14}" y2="${q[1] + 40}" class="strap"/><line x1="${q[0] + 14}" y1="${q[1] + 1}" x2="${q[0] + 14}" y2="${q[1] + 40}" class="strap"/>`); y1 = Math.max(y1, q[1] + 40); }
+    if(type === 'floor'){ y1 = Math.max(y1, q[1] + 6); eqSvg.push({ floor:q[1] + 1 + (extra ? extra[1] : 0) }); }
+    if(type === 'wall'){ eqSvg.push({ wall:q[0] + 1 }); x1 = Math.max(x1, q[0] + 4); }
+    if(type === 'pole'){ eqSvg.push({ pole:q[0] - 2 }); x0 = Math.min(x0, q[0] - 6); }
+    if(type === 'barbell'){ if(extra) q = [q[0] + extra[0], q[1] + extra[1]]; eqSvg.push(`<line x1="${q[0] - 4}" y1="${q[1]}" x2="${q[0] + 4}" y2="${q[1]}" class="eq"/><circle cx="${q[0]}" cy="${q[1]}" r="8" class="plate"/>`); y0 = Math.min(y0, q[1] - 10); y1 = Math.max(y1, q[1] + 10); x0 = Math.min(x0, q[0] - 10); x1 = Math.max(x1, q[0] + 10); }
+    if(type === 'plate'){ eqSvg.push(`<line x1="${q[0]}" y1="${q[1]}" x2="${q[0]}" y2="${q[1] + 8}" class="strap"/><circle cx="${q[0]}" cy="${q[1] + 13}" r="5" class="plate"/>`); y1 = Math.max(y1, q[1] + 20); }
+    if(type === 'db'){ if(extra) q = [q[0] + extra[0], q[1] + extra[1]]; eqSvg.push(`<line x1="${q[0] - 5}" y1="${q[1]}" x2="${q[0] + 5}" y2="${q[1]}" class="dbar"/><rect x="${q[0] - 8}" y="${q[1] - 4}" width="4" height="8" rx="1" class="dbell"/><rect x="${q[0] + 4}" y="${q[1] - 4}" width="4" height="8" rx="1" class="dbell"/>`); y0 = Math.min(y0, q[1] - 7); x0 = Math.min(x0, q[0] - 10); x1 = Math.max(x1, q[0] + 10); }
+    if(type === 'boxf'){ const g = at(extra)[1] + 1; eqSvg.push(`<rect x="${q[0] - 9}" y="${q[1] + 2}" width="18" height="${Math.max(4, g - q[1] - 2)}" rx="1" class="eq2"/>`); x0 = Math.min(x0, q[0] - 11); }
+    if(type === 'seat'){ eqSvg.push(`<rect x="${q[0] - 11}" y="${q[1] + 3}" width="20" height="4" rx="2" class="eq2"/><line x1="${q[0] - 1}" y1="${q[1] + 7}" x2="${q[0] - 1}" y2="${q[1] + 18}" class="strap"/>`); y1 = Math.max(y1, q[1] + 19); }
+    if(type === 'pad'){ if(extra) q = [q[0] + extra[0], q[1] + extra[1]]; eqSvg.push(`<circle cx="${q[0]}" cy="${q[1] - (extra ? 0 : 4)}" r="4" class="eq2"/>`); }
+    if(type === 'mbar') eqSvg.push(`<line x1="${q[0]}" y1="${q[1] - 7}" x2="${q[0]}" y2="${q[1] + 7}" class="eq"/>`);
+    if(type === 'mbarh') eqSvg.push(`<line x1="${q[0] - 7}" y1="${q[1]}" x2="${q[0] + 7}" y2="${q[1]}" class="eq"/>`);
+    if(type === 'sled') eqSvg.push(`<line x1="${q[0] + 1}" y1="${q[1] - 13}" x2="${q[0] + 6}" y2="${q[1] + 11}" class="eq"/>`);
+    if(type === 'bench'){ eqSvg.push(`<rect x="${q[0] - 34}" y="${q[1] + 3}" width="42" height="4" rx="2" class="eq2"/><line x1="${q[0] - 13}" y1="${q[1] + 7}" x2="${q[0] - 13}" y2="${q[1] + 30}" class="strap"/>`); }
+    if(type === 'box'){ eqSvg.push(`<rect x="${q[0] - 8}" y="${q[1] + 1}" width="16" height="22" class="eq2"/>`); y1 = Math.max(y1, q[1] + 24); }
+    if(type === 'plates'){ eqSvg.push(`<rect x="${q[0] - 6}" y="${q[1] + 1}" width="12" height="5" class="eq2"/>`); eqSvg.push({ floor:q[1] + 7 }); y1 = Math.max(y1, q[1] + 12); }
+    if(type === 'band'){ const r = at(extra); eqSvg.push(`<path d="M${q[0]} ${q[1]} Q ${(q[0] + r[0]) / 2 + 6} ${(q[1] + r[1]) / 2} ${r[0]} ${r[1]}" class="band"/>`); }
+    if(type === 'cable'){ const r = [q[0] + extra[0], q[1] + extra[1]]; eqSvg.push(`<line x1="${q[0]}" y1="${q[1]}" x2="${r[0]}" y2="${r[1]}" class="band"/><circle cx="${r[0]}" cy="${r[1]}" r="3" class="eq"/>`); y0 = Math.min(y0, r[1] - 5); x0 = Math.min(x0, r[0] - 5); x1 = Math.max(x1, r[0] + 5); }
+  }
+  const out = eqSvg.map(s => {
+    if(typeof s === 'string') return s;
+    if(s.floor != null) return `<line x1="${x0}" y1="${s.floor}" x2="${x1}" y2="${s.floor}" class="floor"/>`;
+    if(s.wall != null) return `<line x1="${s.wall}" y1="${y0}" x2="${s.wall}" y2="${y1}" class="floor"/>`;
+    if(s.pole != null) return `<line x1="${s.pole}" y1="${y0}" x2="${s.pole}" y2="${y1}" class="eq"/>`;
+    return '';
+  });
+  const line = (a, b, c='limb') => `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" class="${c}"/>`;
+  const body = [];
+  if(A2) body.push(line(n, A2[0], 'limb back'), line(A2[0], A2[1], 'limb back'));
+  if(L2) body.push(line(p, L2[0], 'limb back'), line(L2[0], L2[1], 'limb back'));
+  body.push(line(p, n, 'limb torso'), line(n, A[0]), line(A[0], A[1]), line(p, Lg[0]), line(Lg[0], Lg[1]));
+  body.push(`<circle cx="${h[0].toFixed(1)}" cy="${h[1].toFixed(1)}" r="${SEG.head}" class="head"/>`);
+  let arrow = '';
+  if(f.arrow){
+    const ax = x1 - 6, mid = (y0 + y1) / 2;
+    if(f.arrow === 'up') arrow = `<path d="M${ax} ${mid + 10} V${mid - 10} m-4 5 l4 -5 l4 5" class="arrow"/>`;
+    else if(f.arrow === 'down') arrow = `<path d="M${ax} ${mid - 10} V${mid + 10} m-4 -5 l4 5 l4 -5" class="arrow"/>`;
+    else if(f.arrow === 'fwd') arrow = `<path d="M${ax - 12} ${y0 + 6} h16 m-5 -4 l5 4 l-5 4" class="arrow"/>`;
+    else if(f.arrow === 'back') arrow = `<path d="M${ax + 4} ${y0 + 4} h-16 m5 -4 l-5 4 l5 4" class="arrow"/>`;
+    else arrow = `<path d="M${ax - 6} ${mid} a6 6 0 1 1 6 6 m-3 -3 l3 3 l-3 3" class="arrow"/>`;
+    x1 += 2;
+  }
+  // stejné měřítko pro všechny nákresy: výřez min. 120 × 110, vycentrovaný
+  let w = x1 - x0, hgt = y1 - y0;
+  if(w < 120){ x0 -= (120 - w) / 2; w = 120; }
+  if(hgt < 110){ y0 -= (110 - hgt) / 2; hgt = 110; }
+  return `<svg class="${cls}" viewBox="${x0.toFixed(0)} ${y0.toFixed(0)} ${w.toFixed(0)} ${hgt.toFixed(0)}" role="img" aria-label="nákres">
+    ${out.join('')}${body.join('')}${arrow}</svg>${f.note ? `<div class="fig-note">${esc(f.note)}</div>` : ''}`;
+}
+
+
+/* ---------- Pomocníci ---------- */
+const $app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (x, d=1) => (x == null || x === '' || isNaN(x)) ? '–' : (Math.round(x * 10**d) / 10**d).toLocaleString('cs-CZ');
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const pad2 = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+const today = () => ymd(new Date());
+const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (s, n) => { const d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); };
+const daysBetween = (a, b) => Math.round((parseYmd(b) - parseYmd(a)) / 864e5);
+const mondayOf = s => addDays(s, -((parseYmd(s).getDay() + 6) % 7));
+const dayIdOf = s => ['sun','mon','tue','wed','thu','fri','sat'][parseYmd(s).getDay()];
+const fmtDate = s => { const d = parseYmd(s); return `${d.getDate()}. ${d.getMonth()+1}.`; };
+const fmtTime = sec => { sec = Math.max(0, Math.round(sec)); return `${Math.floor(sec/60)}:${pad2(sec % 60)}`; };
+const weeksWord = n => n === 1 ? 'týden' : n >= 2 && n <= 4 ? 'týdny' : 'týdnů';
+const EST = '<span class="est" title="Odhad – upřesní se tréninkem">ODHAD</span>';
+const kindOf = ex => /^w/.test(ex.mk) ? 'weight' : /^h/.test(ex.mk) ? 'hold' : 'reps';
+const perSide = ex => ex.mk === 'rs' || ex.mk === 'hs' || !!ex.side || ['lunge_db','split_db'].includes(ex.id);
+const weightLabel = ex => ex.mk === 'w2' ? 'Váha jedné činky' : ex.mk === 'w1' ? 'Váha jednoručky' : ex.eq === 'bar' ? 'Celá činka i s tyčí (tyč 20 kg)' : 'Váha na stroji';
+const wTxt = (ex, w) => `${ex.mk === 'w2' ? '2× ' : ''}${fmt(w)} kg`;
+const epley = (w, r) => w > 0 && r > 0 ? w * (1 + Math.min(r, 15) / 30) : 0;
+
+let _db;
+// Safari (iOS) občas při prvním otevření IndexedDB „zamrzne“ – pomůže nejdřív probudit indexedDB.databases()
+function safariIdbWakeup(){
+  if(!indexedDB.databases) return Promise.resolve();
+  return new Promise(res => {
+    let tries = 0;
+    const tick = () => { indexedDB.databases().finally(res); if(++tries < 50) timer = setTimeout(tick, 100); };
+    let timer; tick();
+    setTimeout(() => clearTimeout(timer), 5000);
+  }).catch(() => {});
+}
+function withTimeout(promise, ms, msg){
+  return Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]);
+}
+async function openDB(){
+  if(_db) return _db;
+  if(!window.indexedDB) throw new Error('Prohlížeč nepodporuje IndexedDB (soukromý režim?).');
+  await withTimeout(safariIdbWakeup(), 5000, 'IndexedDB neodpovídá.').catch(() => {});
+  return withTimeout(rawOpenDB(), 8000, 'Úložiště (IndexedDB) neodpovídá. Zavři appku úplně a otevři ji znovu.');
+}
+function rawOpenDB(){
+  return new Promise((res, rej) => {
+    const rq = indexedDB.open(DB_NAME, DB_VERSION);
+    rq.onblocked = () => rej(new Error('Úložiště je blokované jinou otevřenou kartou appky. Zavři ostatní karty.'));
+    rq.onupgradeneeded = () => {
+      const db = rq.result;
+      for(const [name, keyPath] of Object.entries(STORES)){
+        if(db.objectStoreNames.contains(name)) continue;
+        const st = keyPath ? db.createObjectStore(name, { keyPath }) : db.createObjectStore(name);
+        if(name === 'sessions'){ st.createIndex('date','date'); }
+        if(name === 'sets'){ st.createIndex('sessionId','sessionId'); st.createIndex('refId','refId'); }
+      }
+    };
+    rq.onsuccess = () => { _db = rq.result; _db.onversionchange = () => { _db.close(); _db = null; }; res(_db); };
+    rq.onerror = () => rej(rq.error);
+  });
+}
+const reqP = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const txDone = t => new Promise((res, rej) => { t.oncomplete = res; t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('Transakce zrušena')); });
+
+async function loadAll(){
+  const db = await openDB(), names = Object.keys(STORES);
+  const t = db.transaction(names, 'readonly'), out = {};
+  await Promise.all(names.map(async n => {
+    const st = t.objectStore(n);
+    out[n] = SINGLETONS.includes(n) ? (await reqP(st.get(SINGLETON_KEY))) ?? null : await reqP(st.getAll());
+  }));
+  return out;
+}
+// writes: { store: objekt (singleton) | pole záznamů k put }, clear: [store] = nejdřív vyprázdnit
+async function writeStores(writes, clear=[]){
+  const db = await openDB(), names = [...new Set([...Object.keys(writes), ...clear])];
+  const t = db.transaction(names, 'readwrite');
+  for(const n of clear) t.objectStore(n).clear();
+  for(const [n, v] of Object.entries(writes)){
+    const st = t.objectStore(n);
+    if(SINGLETONS.includes(n)){ if(v) st.put(v, SINGLETON_KEY); }
+    else for(const rec of v) st.put(rec);
+  }
+  await txDone(t);
+}
+
+
+function defaultMeta(){
+  return { schemaVersion:SCHEMA_VERSION, createdAt:new Date().toISOString(), lastBackupAt:null, cycleStart:mondayOf(today()), pauses:[] };
+}
+function defaultSettings(){ return { sound:true, soundStopsMusic:false, vibration:true, wakeLock:true, rest:{} }; }
+
+/* ---------- Export / import / migrace ---------- */
+const MIGRATIONS = {};   // MIGRATIONS[n] převede zálohu ze schemaVersion n na n+1
+function migrateExport(x){
+  if(!x || x.app !== APP_ID || !x.stores) throw new Error('Tohle není záloha z téhle appky.');
+  if(typeof x.schemaVersion !== 'number') throw new Error('Záloha nemá verzi dat.');
+  if(x.schemaVersion > SCHEMA_VERSION) throw new Error('Záloha je z novější verze appky. Nejdřív appku aktualizuj.');
+  while(x.schemaVersion < SCHEMA_VERSION){ const step = MIGRATIONS[x.schemaVersion]; if(!step) throw new Error('Chybí převod z verze ' + x.schemaVersion); x = step(x); }
+  for(const n of Object.keys(STORES)){
+    if(SINGLETONS.includes(n)) x.stores[n] = x.stores[n] ?? null;
+    else if(!Array.isArray(x.stores[n] ?? [])) throw new Error(`Poškozená záloha (${n}).`);
+    else x.stores[n] = x.stores[n] ?? [];
+  }
+  if(!x.stores.profile || !PLACES[x.stores.profile.place] || !x.stores.meta) throw new Error('V záloze chybí profil.');
+  return x;
+}
+const buildExport = all => ({ app:APP_ID, appVersion:APP_VERSION, schemaVersion:SCHEMA_VERSION, exportedAt:new Date().toISOString(), stores:all });
+// Na iPhonu otevře sdílení (Uložit do Souborů), jinde stáhne soubor. Vrací true/false podle úspěchu.
+async function saveJsonFile(obj, filename){
+  const text = JSON.stringify(obj, null, 1);
+  const file = new File([text], filename, { type:'application/json' });
+  if(navigator.canShare && navigator.canShare({ files:[file] })){
+    try{ await navigator.share({ files:[file], title:filename }); return true; }
+    catch(e){ if(e.name === 'AbortError') return false; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  return true;
+}
+
+async function exportNow(prefix='cviceni-zaloha'){
+  const all = await loadAll();
+  all.meta = { ...(all.meta || defaultMeta()), lastBackupAt:new Date().toISOString() };
+  const ok = await saveJsonFile(buildExport(all), `${prefix}-${today()}.json`);
+  if(ok){ await writeStores({ meta:all.meta }); S.meta = all.meta; }
+  return ok;
+}
+async function autoBackup(tag){
+  try{ localStorage.setItem(KEY_AUTOBACKUP, JSON.stringify({ tag, at:new Date().toISOString(), data:buildExport(await loadAll()) })); }catch(e){ console.warn('autoBackup', e); }
+}
+function lastAutoBackup(){ try{ return JSON.parse(localStorage.getItem(KEY_AUTOBACKUP) || 'null'); }catch(e){ return null; } }
+
+/* =====================================================================
+   STAV UI
+   ===================================================================== */
+let S = null, view = 'loading', step = 0, draft = null, choice = null;
+let treeOpen = null, libOpen = null, libPlace = null, progEx = null, histOpen = null;
+const onboarded = () => !!S?.profile?.onboardingDoneAt;
+
+function render(){
+  const V = { welcome:vWelcome, quiz:vQuiz, today:vToday, active:vActive, summary:vSummary, tree:vTree, lib:vLib, progress:vProgress, profile:vProfile };
+  if(view === 'loading'){ $app.innerHTML = '<p class="muted">Načítám…</p>'; return; }
+  if(['tree','lib','progress'].includes(view)){
+    try{ $app.innerHTML = V[view](); }catch(e){ console.warn(e); $app.innerHTML = `${navBar(view)}<div class="note bad">Tuhle obrazovku se nepodařilo zobrazit: ${esc(e.message)}. Data jsou v pořádku.</div>`; }
+    return;
+  }
+  $app.innerHTML = V[view]();
+}
+const keepScroll = () => { const y = scrollY; render(); scrollTo(0, y); };
+function navBar(active){
+  return `<div class="nav">${[['today','Dnes'],['tree','Strom'],['lib','Cviky'],['progress','Progres'],['profile','Profil']].map(([v, n]) =>
+    `<button class="${active === v ? 'on' : ''}" data-act="go" data-v="${v}">${n}</button>`).join('')}</div>`;
+}
+
+/* ---------- Úvod a instalace na plochu ---------- */
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const inAppBrowser = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\//.test(navigator.userAgent);
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if(view === 'welcome') render(); });
+function installCard(){
+  if(standalone()) return '';
+  if(inAppBrowser) return `<div class="card cur"><h3>Nejdřív otevři v prohlížeči</h3><p>Teď jsi v okně uvnitř jiné aplikace a tam by se data neuložila natrvalo. Klepni na nabídku (⋯) a zvol „Otevřít v ${isIOS ? 'Safari' : 'Chromu'}“.</p></div>`;
+  if(isIOS) return `<div class="card cur"><h3>Nejdřív si appku přidej na plochu</h3>
+    <ol class="lst"><li>V Safari klepni na <b>Sdílet</b> (čtvereček se šipkou, někdy schovaný pod ⋯).</li><li>Vyber <b>Přidat na plochu</b>.</li><li>Otevři ji z plochy a teprve tam vyplň dotazník.</li></ol>
+    <p class="small muted">Appka na ploše má vlastní data. Co vyplníš tady v Safari, to se do ní nepřenese.</p></div>`;
+  return `<div class="card"><h3>Appka na plochu</h3>${installEvt ? `<button class="btn block" style="margin-top:10px" data-act="install">📲 Přidat na plochu</button>`
+    : '<p class="small muted">V nabídce prohlížeče (⋮) zvol „Přidat na plochu“ nebo „Nainstalovat aplikaci“. Pak funguje i bez internetu.</p>'}</div>`;
+}
+function vWelcome(){
+  const has = !!readDraft();
+  return `<div class="hero"><div class="logo">💪</div><h1>Cvičení</h1><p class="muted">Tréninkový plán na míru: do posilovny, domů i bez vybavení.</p></div>
+  ${installCard()}
+  <div class="card"><h3>Jak to funguje</h3><ul class="lst"><li>Vyplníš krátký dotazník.</li><li>Appka ti řekne, co dnes cvičit, a pohlídá pauzy.</li><li>Zapisuješ série a appka sama přidává nebo ubírá.</li></ul></div>
+  <div class="card"><p class="small muted">Bez přihlášení. Všechno zůstává jen v tomhle telefonu a nikdo jiný to nevidí. Appka není lékařská rada. Po zranění, operaci, v těhotenství nebo při potížích se srdcem se nejdřív poraď s lékařem.</p></div>
+  <div class="footer"><div class="inner">${has ? '<button class="btn" data-act="quiz-new">Začít znovu</button><button class="btn primary" data-act="quiz-resume">Pokračovat</button>'
+    : '<button class="btn ghost" data-act="import">Mám zálohu</button><button class="btn primary" data-act="quiz-new">Začít</button>'}</div></div>`;
+}
+
+/* =====================================================================
+   DOTAZNÍK
+   ===================================================================== */
+const STEPS = ['how','days','now','summary'];
+const STEP_T = { how:'Jak chceš cvičit?', days:'Kdy a s čím', now:'Co zvládneš teď', summary:'Tvůj plán' };
+const DAY_PRESET = { 2:['mon','thu'], 3:['mon','wed','fri'], 4:['mon','tue','thu','fri'] };
+const TESTS = [['pushup','Kliky v kuse','opak.'],['bw_squat','Dřepy v kuse','opak.'],['plank','Plank','s'],['pullup','Shyby v kuse','opak.']];
+const TEST_LIFTS = ['squat_bar','bench_bar','deadlift'];
+function saveDraft(){ try{ localStorage.setItem(KEY_DRAFT, JSON.stringify({ step, a:draft })); }catch(e){} }
+function readDraft(){ try{ return JSON.parse(localStorage.getItem(KEY_DRAFT) || 'null'); }catch(e){ return null; } }
+function clearDraft(){ localStorage.removeItem(KEY_DRAFT); }
+function emptyAnswers(){
+  const p = S?.profile;
+  return { place:p?.place || 'gym', level:p?.level ?? 0, days:{ ...(p?.days || { mon:true, wed:true, fri:true }) }, bar:p?.bar || false, dbs:[...(p?.dbs || [])], bw:p?.bw || '',
+           limits:{ ...(p?.limits || {}) }, tests:{}, lifts:{} };
+}
+function startQuiz(resume){
+  const d = resume ? readDraft() : null;
+  draft = { ...emptyAnswers(), ...(d?.a || {}) }; step = Math.min(d?.step || 0, STEPS.length - 1);
+  view = 'quiz'; render(); scrollTo(0, 0);
+}
+const dayCount = days => Object.values(days || {}).filter(Boolean).length;
+const num = v => { const n = Number(v); return v === '' || v == null || isNaN(n) || n < 0 ? null : n; };
+function vQuiz(){
+  const s = STEPS[step], last = step === STEPS.length - 1;
+  return `<div class="between"><span class="muted small">Krok ${step + 1} z ${STEPS.length}</span>${onboarded() ? '<button class="btn ghost" style="min-height:40px" data-act="quiz-cancel">Zrušit</button>' : ''}</div>
+  <div class="steps">${STEPS.map((_, i) => `<i class="${i <= step ? 'done' : ''}"></i>`).join('')}</div><h1>${STEP_T[s]}</h1>
+  ${{ how:qHow, days:qDays, now:qNow, summary:qSummary }[s]()}
+  <div class="footer"><div class="inner">${step ? '<button class="btn ghost" data-act="back">Zpět</button>' : ''}<button class="btn primary" data-act="${last ? 'finish' : 'next'}">${last ? 'Uložit a jít cvičit' : 'Dál'}</button></div></div>`;
+}
+const chip = (on, act, v, label) => `<button class="chip ${on ? 'on' : ''}" data-act="${act}" data-v="${v}">${label}</button>`;
+function qHow(){
+  return `<div class="card"><h3>Kde cvičíš nejčastěji</h3>${Object.entries(PLACES).map(([id, p]) => `<button class="opt ${draft.place === id ? 'on' : ''}" data-act="q-place" data-v="${id}"><span>${p.i}</span><span class="ot"><b>${p.n}</b><small>${p.d}</small></span></button>`).join('')}
+    <p class="small muted">Na každý trénink jde místo změnit.</p></div>
+  <div class="card"><h3>Zkušenosti</h3><div class="chips mt">${LEVELS.map((n, i) => chip(draft.level === i, 'q-level', i, n)).join('')}</div></div>
+  <div class="card"><h3>Kolikrát týdně</h3><div class="chips mt">${[2,3,4].map(n => chip(dayCount(draft.days) === n, 'q-count', n, n + '×')).join('')}</div>
+    <p class="small muted">${draft.level === 0 ? 'Na začátek bohatě stačí 2–3×.' : 'Při 4 dnech se střídá horní a dolní polovina těla.'}</p></div>`;
+}
+function qDays(){
+  return `<div class="card"><h3>Tréninkové dny</h3><div class="chips mt">${DAYS.map(d => chip(draft.days[d.id], 'q-day', d.id, d.s)).join('')}</div><p class="small muted">Vyber 2 až 4 dny. Mezi tréninky je nejlepší mít den volna.</p></div>
+  ${draft.place !== 'none' ? `<div class="card"><h3>Jednoručky${draft.place === 'gym' ? ' doma (nepovinné)' : ''}</h3><p class="small muted">${draft.place === 'home' ? 'Označ váhy, které máš po dvou (v kg). U nastavitelných činek označ všechny váhy, které jdou složit. Podle toho appka vybírá váhu.' : 'Hodí se, když si někdy zacvičíš doma.'}</p>
+    <div class="chips">${DB_WEIGHTS.map(w => `<button class="chip sm ${draft.dbs.includes(w) ? 'on' : ''}" data-act="q-db" data-v="${w}">${fmt(w)}</button>`).join('')}</div></div>` : ''}
+  <div class="card"><div class="between"><span><b>Mám hrazdu na shyby</b><br><span class="small muted">Doma nebo venku. V posilovně s ní počítám.</span></span><button class="toggle ${draft.bar ? 'on' : ''}" aria-label="Mám hrazdu" data-act="q-bar"></button></div></div>
+  <div class="card"><h3>Trápí tě teď něco?</h3><p class="small muted">Označené místo appka šetří a vybere jiné cviky.</p><div class="chips">${LIMIT_AREAS.map(l => chip(draft.limits[l.id], 'q-limit', l.id, l.name)).join('')}</div>
+    ${Object.values(draft.limits).some(Boolean) ? '<div class="note small">Jestli bolest trvá, zajdi s ní k lékaři nebo fyzioterapeutovi.</div>' : ''}</div>`;
+}
+function qNow(){
+  const f = (g, id, lab, unit, k='') => `<label class="f">${lab}</label><input type="number" inputmode="decimal" min="0" placeholder="${unit}" data-${g}="${id}" data-k="${k}" value="${esc(k ? draft[g][id]?.[k] ?? '' : draft[g][id] ?? '')}">`;
+  return `<p class="muted">Všechno je nepovinné. Co nevíš, nech prázdné. Nic kvůli tomu nezkoušej na maximum.</p>
+  <div class="card"><h3>Nejvíc v jedné sérii</h3><div class="grid2">${TESTS.map(([id, n, u]) => `<div>${f('tests', id, n, u)}</div>`).join('')}</div></div>
+  <div class="card"><h3>Tělesná váha</h3><input class="mt" type="number" inputmode="decimal" min="0" placeholder="kg" data-bind="bw" value="${esc(draft.bw)}"><p class="small muted">Slouží jen k porovnání síly s vlastní vahou ve Stromu.</p></div>
+  ${draft.place === 'gym' && draft.level > 0 ? `<div class="card"><h3>Velká činka</h3><p class="small muted">Série, kterou zvládneš v dobré technice. Spočítám z ní startovní váhu.</p>${TEST_LIFTS.map(id => { const r = liftCalc(id);
+    return `<label class="f">${EX[id].name}</label><div class="row"><input type="number" inputmode="decimal" placeholder="kg" data-lifts="${id}" data-k="w" value="${esc(draft.lifts[id]?.w ?? '')}"><input type="number" inputmode="numeric" placeholder="opakování" data-lifts="${id}" data-k="r" value="${esc(draft.lifts[id]?.r ?? '')}"></div><p class="small muted" id="lr-${id}">${r}</p>`; }).join('')}</div>` : ''}`;
+}
+function liftCalc(id){
+  const w = num(draft.lifts[id]?.w), r = num(draft.lifts[id]?.r);
+  return w && r ? `Odhad maxima ${fmt(epley(w, r), 0)} kg, start na ${fmt(startFromE1(EX[id], epley(w, r)))} kg` : '';
+}
+// Startovní váha = na horní hranici opakování s rezervou 2 opakování
+const startFromE1 = (ex, e1) => Math.max(20, Math.floor(e1 / (1 + (ex.rng[1] + 2) / 30) / 2.5) * 2.5);
+function qSummary(){
+  const P = { ...draft, days:draft.days }, tpls = tplsFor(P);
+  const att = draftAttempts();
+  return `<p class="muted">${PLACES[draft.place].i} ${PLACES[draft.place].n} · ${LEVELS[draft.level]} · ${DAYS.filter(d => draft.days[d.id]).map(d => d.s).join(', ')}</p>
+  ${tpls.map(t => `<div class="card"><span class="tag p1">${TPL[t].tag}</span><h2 class="mt">${TPL[t].n}</h2>${resolveTpl(t, draft.place, P, att).map(x => `<div class="wl">${figSvg(FIG[x.ex], 'fig sm')}<b>${esc(EX[x.ex].name)}</b></div>`).join('')}</div>`).join('')}
+  <div class="note info">Tréninky se střídají. Každý cvik jde vyměnit za jiný. První váhy jsou opatrný ${EST}, v prvním tréninku si je dolaď tak, aby ti zbývala 2–3 opakování v zásobě.</div>`;
+}
+function canLeave(){
+  const s = STEPS[step], n = dayCount(draft.days);
+  if(s === 'days'){
+    if(n < 2 || n > 4){ toast('Vyber 2 až 4 tréninkové dny.'); return false; }
+    if(draft.place === 'home' && !draft.dbs.length){ toast('Označ aspoň jednu váhu jednoruček. Když žádné nemáš, vrať se a zvol Bez vybavení.'); return false; }
+  }
+  return true;
+}
+function draftAttempts(){
+  const out = [], base = { date:today(), source:'quiz' };
+  for(const [id] of TESTS){ const v = num(draft.tests[id]); if(v) out.push({ id:uuid(), ...base, ex:id, value:Math.round(v) }); }
+  for(const id of TEST_LIFTS){ const w = num(draft.lifts[id]?.w), r = num(draft.lifts[id]?.r); if(w && r) out.push({ id:uuid(), ...base, ex:id, weight:w, value:Math.round(r) }); }
+  return out;
+}
+async function finishQuiz(){
+  const first = !onboarded(), old = S.profile || {}, now = new Date().toISOString();
+  if(!first) await autoBackup('pred-retestem');
+  const profile = { ...old, place:draft.place, level:draft.level, days:draft.days, bar:draft.bar, dbs:[...draft.dbs].sort((a, b) => a - b), bw:num(draft.bw) || null, limits:draft.limits,
+                    slots:old.slots || {}, onboardingDoneAt:old.onboardingDoneAt || now, lastRetestAt:first ? null : now };
+  const attempts = draftAttempts();
+  const exState = attempts.filter(a => a.weight).map(a => ({ exerciseId:a.ex, weight:startFromE1(EX[a.ex], epley(a.weight, a.value)), goal:EX[a.ex].rng[0], fails:0, updatedAt:now }));
+  try{ await writeStores({ meta:S.meta || defaultMeta(), settings:S.settings || defaultSettings(), profile, attempts, exState }); }
+  catch(err){ toast('Uložení selhalo: ' + err.message); return; }
+  S = await loadAll(); clearDraft(); choice = null; view = 'today'; render(); scrollTo(0, 0); toast(first ? 'Hotovo, plán je připravený!' : 'Dotazník uložen. Historie zůstala.');
+}
+
+/* =====================================================================
+   HISTORIE A STAV CVIKŮ
+   ===================================================================== */
+const isWork = x => !x.isWarmup && x.refType !== 'list';
+const hasResult = x => (Number(x.actual?.reps) || 0) > 0 || (Number(x.actual?.holdSec) || 0) > 0;
+const valOf = x => Number(x.actual?.reps ?? x.actual?.holdSec) || 0;
+let _h = { ref:null, set:null };
+function withResults(){
+  if(_h.ref !== S.sets){ _h = { ref:S.sets, set:new Set((S.sets || []).filter(x => isWork(x) && hasResult(x)).map(x => x.sessionId)) }; }
+  return _h.set;
+}
+const doneSessions = () => (S.sessions || []).filter(s => s.status === 'done' && withResults().has(s.id)).sort((a, b) => (a.finishedAt || a.date).localeCompare(b.finishedAt || b.date));
+let _i = { ref:null, by:{} };
+function setsOf(ex){
+  if(_i.ref !== S.sets){ const by = {}; for(const x of S.sets || []) if(isWork(x) && hasResult(x)) (by[x.refId] ||= []).push(x); _i = { ref:S.sets, by }; }
+  return _i.by[ex] || [];
+}
+const stateOf = ex => (S.exState || []).find(s => s.exerciseId === ex) || null;
+// Nejlepší výkon v cviku vlastní vahou: { value, date }
+function bestOf(ex, extra=[]){
+  let b = null;
+  for(const a of [...(S?.attempts || []), ...extra]) if(a.ex === ex && !a.weight && (!b || a.value > b.value)) b = { value:a.value, date:a.date };
+  for(const x of S ? setsOf(ex) : []) if(!b || valOf(x) > b.value) b = { value:valOf(x), date:ymd(new Date(x.completedAt)) };
+  return b;
+}
+function bestE1(ex){
+  let b = null; const put = (v, date, w, r) => { if(v > 0 && (!b || v > b.value)) b = { value:v, date, w, r }; };
+  for(const a of S.attempts || []) if(a.ex === ex && a.weight) put(epley(a.weight, a.value), a.date, a.weight, a.value);
+  for(const x of setsOf(ex)) put(epley(x.actual.weightKg, x.actual.reps), ymd(new Date(x.completedAt)), x.actual.weightKg, x.actual.reps);
+  return b;
+}
+// Uzly stromu zvládnuté přímo výkonem; nižší uzly téže cesty jsou zvládnuté také
+function nodeDates(ladder, extra=[]){
+  const own = ladder.nodes.map(n => {
+    let date = null; const hit = d => { if(!date || d < date) date = d; };
+    for(const a of [...(S?.attempts || []), ...extra]) if(a.ex === n.ex && !a.weight && a.value >= (a.source === 'manual' || n.ex === 'pullup' ? n.n : Math.ceil(n.n * 1.5))) hit(a.date);
+    if(S?.sets){
+      const by = {}; for(const x of setsOf(n.ex)) (by[x.sessionId] ||= []).push(x);
+      for(const l of Object.values(by)){ const v = l.map(valOf), d = ymd(new Date(l[0].completedAt));
+        if((l.length >= 2 && v.every(y => y >= n.n)) || Math.max(...v) >= n.n * 1.5) hit(d); }
+    }
+    return date;
+  });
+  // kdo zvládne aspoň spodní hranici těžší varianty, má lehčí varianty hotové
+  const pass = ladder.nodes.map(n => { const b = bestOf(n.ex, extra); return b && b.value >= EX[n.ex].rng[0] ? b.date : null; });
+  return own.map((_, i) => { const later = [...own.slice(i), ...pass.filter((_, j) => j > i && ladder.nodes[j].ex !== ladder.nodes[i].ex)].filter(Boolean).sort(); return later[0] || null; });
+}
+function currentNode(ladder, extra){ const d = nodeDates(ladder, extra); const i = d.findIndex(x => !x); return i < 0 ? ladder.nodes.at(-1) : ladder.nodes[i]; }
+
+/* =====================================================================
+   PLÁN: cyklus, výběr cviků, váhy
+   ===================================================================== */
+const activePause = () => (S.meta?.pauses || []).find(p => !p.to);
+const pausedOn = d => (S.meta?.pauses || []).some(p => p.from <= d && d <= (p.to || '9999-12-31'));
+const travelPause = () => { const p = activePause(); return p?.reason === 'vacation' ? p : null; };
+function cycleInfo(d){
+  const w = Math.floor(daysBetween(S.meta.cycleStart, mondayOf(d)) / 7);
+  return w < 0 ? { index:0, week:1 } : { index:Math.floor(w / 6), week:w % 6 + 1 };
+}
+const isFull = s => s.type !== 'C';
+function kindFor(d){
+  if(cycleInfo(d).week === 6){
+    const mon = mondayOf(d), n = doneSessions().filter(s => s.date >= mon && s.date <= d && isFull(s)), need = dayCount(S.profile.days);
+    if(n.some(s => s.kind === 'boss')) return 'deload';
+    const laterDays = DAYS.slice(DAYS.findIndex(x => x.id === dayIdOf(d)) + 1).some(x => S.profile.days[x.id]);
+    return n.length >= need - 1 || !laterDays ? 'boss' : 'deload';
+  }
+  const last = doneSessions().filter(isFull).at(-1);
+  if(last && daysBetween(last.date, d) > 14) return 'return';
+  if(S.profile.level === 0 && doneSessions().filter(isFull).length < 4) return 'intro';
+  return 'normal';
+}
+const KIND_NAME = { deload:'lehčí týden', boss:'boss', 'return':'návrat po pauze', intro:'rozjezd' };
+const tplsFor = P => dayCount(P.days) >= 4 ? ['H1','D1','H2','D2'] : ['A','B'];
+function nextTpl(short){
+  const list = short ? ['C1','C2'] : tplsFor(S.profile);
+  const last = [...(S.sessions || [])].filter(s => (s.status === 'done' && withResults().has(s.id)) || s.status === 'skipped').filter(s => list.includes(s.templateId)).sort((a, b) => (a.finishedAt || a.date).localeCompare(b.finishedAt || b.date)).at(-1);
+  if(!last) return list[0];
+  return last.status === 'skipped' ? last.templateId : list[(list.indexOf(last.templateId) + 1) % list.length];
+}
+// Dostupné cviky pro slot: [{ ex, lvl }]
+function slotCands(slot, place, P){
+  let c = CAND[place][slot] || [];
+  const hasBar = place === 'gym' || P.bar;
+  if(slot === 'vpull' && place !== 'gym' && P.bar) c = [...c, ...LADDER.pull.nodes.map(n => [n.ex, 0])];
+  if(typeof c === 'string') c = LADDER[c.slice(2)].nodes.map(n => [n.ex, 0]);
+  const seen = new Set();
+  return c.filter(([ex]) => !seen.has(ex) && seen.add(ex)).filter(([ex]) => hasBar || !['dead_hang','neg_pullup','pullup'].includes(ex));
+}
+const risky = (ex, P) => EX[ex].risk.some(r => P.limits?.[r]);
+function defaultFor(slot, place, P, used, extra){
+  const raw = CAND[place][slot];
+  let lad = typeof raw === 'string' ? LADDER[raw.slice(2)] : slot === 'vpull' && place !== 'gym' && P.bar ? LADDER.pull : null;
+  const ok = ex => !used.has(ex) && !risky(ex, P);
+  if(lad){
+    const cur = currentNode(lad, extra);
+    // zkušenější začínají o stupeň výš, když o nich ještě nic nevíme
+    const known = nodeDates(lad, extra).some(Boolean) || lad.nodes.some(n => bestOf(n.ex, extra));
+    const start = known ? cur.i : lad.id === 'pull' ? 0 : Math.min(P.level, lad.nodes.length - 1);
+    for(let i = start; i >= 0; i--) if(ok(lad.nodes[i].ex)) return lad.nodes[i].ex;
+    for(const n of lad.nodes.slice(start + 1, start + 2)) if(ok(n.ex)) return n.ex;
+    if(typeof raw === 'string') return null;
+  }
+  const c = slotCands(slot, place, P).filter(([ex]) => ok(ex));
+  return (c.filter(([, l]) => l <= P.level).at(-1) || [null])[0];
+}
+function resolveTpl(tplId, place, P, extra=[]){
+  const t = TPL[tplId], slots = [...t.slots, ...(P.level > 0 && t.extra ? t.extra : [])], used = new Set(), out = [];
+  for(const slot of slots){
+    const key = `${place}.${tplId}.${slot}`, pin = P.slots?.[key];
+    const pinOk = pin && EX[pin] && !used.has(pin) && !risky(pin, P) && slotCands(slot, place, P).some(([e]) => e === pin);
+    const ex = pinOk ? pin : defaultFor(slot, place, P, used, extra);
+    if(ex){ used.add(ex); out.push({ slot, ex }); }
+  }
+  // Když omezení (např. zápěstí) vyřadí moc cviků, doplnit bezpečné na jiné části těla
+  for(const slot of ['side','glute','squat','core']){
+    if(out.length >= 4) break; if(out.some(x => x.slot === slot)) continue;
+    const ex = defaultFor(slot, place, P, used, extra); if(ex){ used.add(ex); out.push({ slot, ex }); }
+  }
+  return out;
+}
+/* ---------- Váhy ---------- */
+function weightsFor(ex, place, P){ return ex.eq === 'db' && (place || P.place) === 'home' && P.dbs?.length ? P.dbs : null; }
+const stepOf = (ex, w) => ex.eq === 'bar' ? 2.5 : ex.eq === 'mach' ? 5 : w >= 10 ? 2 : 1;
+function snapDown(ex, w, list){
+  if(list) return [...list].reverse().find(x => x <= w + 1e-6) ?? list[0];
+  const st = stepOf(ex, w); return Math.max(ex.eq === 'bar' ? 20 : ex.eq === 'mach' ? 5 : 1, Math.floor(w / st + 1e-6) * st);
+}
+function nextWeight(ex, w, dir, list){
+  if(list){ return dir > 0 ? list.find(x => x > w + 1e-6) ?? null : [...list].reverse().find(x => x < w - 1e-6) ?? null; }
+  const st = stepOf(ex, dir > 0 ? w : w - 0.01), n = Math.round((w + dir * st) * 100) / 100;
+  return n >= (ex.eq === 'bar' ? 20 : 1) ? n : null;
+}
+// Horní hranice opakování: když je další váha o víc než 20 % těžší (nebo žádná není), nejdřív víc opakování
+function repTop(ex, w, list){
+  const n = nextWeight(ex, w, 1, list);
+  return ex.rng[1] + (n == null ? 8 : (n - w) / w > 0.2 ? 3 : 0);
+}
+function ladderNode(ex){ for(const l of LADDERS){ const n = currentNode(l); if(n.ex === ex) return n; } return null; }
+function targetOf(exId, kind, place){
+  const ex = EX[exId], P = S.profile, st = stateOf(exId), mk = kindOf(ex), light = ['deload','return'].includes(kind);
+  if(mk === 'weight'){
+    const list = weightsFor(ex, place, P); let w = snapDown(ex, st?.weight ?? ex.start[P.level], list);
+    const top = repTop(ex, w, list), goal = Math.min(top, Math.max(ex.rng[0], st?.weight === w ? st.goal || 0 : 0));
+    if(light) w = snapDown(ex, w * (kind === 'deload' ? 0.8 : 0.9), list);
+    return { weightKg:w, reps:light ? ex.rng[0] : goal, lo:ex.rng[0], hi:top, first:!st };
+  }
+  const best = bestOf(exId)?.value, node = ladderNode(exId), [lo, hi0] = ex.rng, hi = Math.max(hi0, node?.n || 0);
+  let g = st?.goal ?? (best ? Math.max(1, Math.round(best * 0.65)) : lo);
+  if(exId === 'pullup' && !st && best) g = Math.max(1, Math.round(best * 0.6));
+  g = Math.min(Math.max(1, g), Math.max(hi, st?.goal || 0));
+  if(light) g = Math.max(1, Math.round(g * 0.7));
+  return mk === 'hold' ? { holdSec:g, lo, hi } : { reps:g, lo, hi };
+}
+function buildItem(slot, exId, kind, place, short){
+  const ex = EX[exId], t = targetOf(exId, kind, place), mk = kindOf(ex), P = S.profile;
+  let n = short ? SHORT_ROUNDS : ['intro','deload','return'].includes(kind) ? 2 : SMALL.includes(slot) && P.level === 0 ? 2 : 3;
+  if(kind === 'boss') n = 1;
+  const base = mk === 'weight' ? { weightKg:t.weightKg, reps:t.reps, lo:t.lo, hi:t.hi } : mk === 'hold' ? { holdSec:t.holdSec, lo:t.lo, hi:t.hi } : { reps:t.reps, lo:t.lo, hi:t.hi };
+  const sets = [];
+  if(mk === 'weight' && !short && ['heavy','main'].includes(ex.prof)){
+    const list = weightsFor(ex, place, P), ramp = ex.eq === 'bar' && t.weightKg >= 40 ? [[0.5, 8], [0.75, 4]] : (ex.eq === 'bar' ? t.weightKg > 25 : t.weightKg >= 10) || kind === 'boss' ? [[0.5, 8]] : [];
+    for(const [p, r] of ramp){ const w = snapDown(ex, t.weightKg * p, list); if(w < t.weightKg) sets.push({ isWarmup:true, weightKg:w, reps:r }); }
+  }
+  for(let i = 0; i < n; i++) sets.push({ ...base, ...(kind === 'boss' ? { max:true } : {}) });
+  return { id:uuid(), refType:'exercise', refId:exId, slot, title:ex.name, block:'main', sets, restSec:short ? SHORT_REST : restOf(ex.prof), first:!!t.first, boss:kind === 'boss' };
+}
+const restOf = p => S.settings?.rest?.[p] ?? REST_DEFAULT[p];
+const listItem = (block, title, list) => ({ id:uuid(), refType:'list', refId:block, block, title, list, sets:[{}], restSec:0 });
+function buildPlan(o={}){
+  const P = S.profile, short = !!o.short, place = short ? 'none' : o.place || P.place, tplId = o.tpl || nextTpl(short), d = today(), kind = short ? 'normal' : kindFor(d);
+  let items = [];
+  if(short){
+    const used = new Set();
+    items = TPL[tplId].short.map(([r]) => {
+      let ex = r;
+      if(r.startsWith('L:')){ const lad = LADDER[r.slice(2)], cur = currentNode(lad), known = nodeDates(lad).some(Boolean) || lad.nodes.some(n => bestOf(n.ex));
+        const i0 = known ? cur.i : Math.min(P.level, lad.nodes.length - 1); ex = null;
+        for(let i = i0; i >= 0 && !ex; i--) if(!risky(lad.nodes[i].ex, P)) ex = lad.nodes[i].ex;
+        if(!ex) ex = ['glute_bridge','bird_dog','dead_bug'].find(e => !used.has(e)); }
+      if(!ex || used.has(ex)) return null; used.add(ex); return buildItem('short', ex, 'normal', 'none', true);
+    }).filter(Boolean);
+  } else if(kind === 'boss'){
+    const used = new Set();
+    for(const slot of BOSS_SLOTS){ const key = Object.keys(P.slots || {}).find(k => k.startsWith(place + '.') && k.endsWith('.' + slot)), pin = key && P.slots[key];
+      const ex = pin && !risky(pin, P) && !used.has(pin) ? pin : defaultFor(slot, place, P, used, []);
+      if(ex){ used.add(ex); items.push(buildItem(slot, ex, 'boss', place)); } }
+  } else items = resolveTpl(tplId, place, P).map(x => buildItem(x.slot, x.ex, kind, place));
+  // Do hodiny: nejdřív ubrat třetí série od konce
+  if(!short) for(let i = items.length - 1; i > 0 && estimateSec(items) > 60 * 60 - 570; i--) if(items[i].sets.filter(x => !x.isWarmup).length > 2) items[i].sets.pop();
+  const wu = [...WARMUP[short ? 'short' : place]];
+  if(items.some(it => EX[it.refId].risk.includes('wrists'))) wu.push('wrist');
+  const plan = [listItem('warmup', short ? 'Rychlá rozcvička' : 'Rozcvička', wu), ...items, ...(short ? [] : [listItem('cooldown', 'Protažení', COOLDOWN)])];
+  return { id:uuid(), date:d, type:short ? 'C' : 'P', templateId:kind === 'boss' ? 'BOSS' : tplId, baseTpl:tplId, place, kind, circuit:short, status:'planned', plan, estimatedMin:Math.round(estimateSec(plan, short) / 60) };
+}
+const tplName = id => id === 'BOSS' ? 'Boss 👹' : TPL[id]?.n || id;
+function estimateSec(plan, circuit){
+  let t = 0;
+  for(const it of plan){
+    if(it.refType === 'list'){ t += it.block === 'cooldown' ? 150 : circuit ? 150 : 420; continue; }
+    const ex = EX[it.refId];
+    for(const s of it.sets){ const w = s.holdSec || (s.reps || 8) * 3.5; t += w * (perSide(ex) ? 2 : 1) + (circuit ? 8 : 15) + (s.isWarmup ? 45 : it.restSec); }
+    if(!circuit) t += 45;
+  }
+  return t;
+}
+function targetText(it, t){
+  const ex = EX[it.refId]; if(!ex) return '';
+  const u = perSide(ex) ? ' / strana' : '';
+  if(t.max){ return kindOf(ex) === 'weight' ? `${wTxt(ex, t.weightKg)} × co nejvíc` : kindOf(ex) === 'hold' ? 'co nejdéle' : 'co nejvíc'; }
+  if(kindOf(ex) === 'weight') return `${wTxt(ex, t.weightKg)} × ${t.reps}${u}`;
+  return kindOf(ex) === 'hold' ? `${t.holdSec} s${u}` : `${t.reps} opak.${u}`;
+}
+function itemSummary(it){
+  if(it.refType === 'list') return it.list.map(x => WU[x].split(' – ')[0]).join(', ');
+  const w = it.sets.filter(s => !s.isWarmup), t = w[0], ex = EX[it.refId];
+  if(!t) return '';
+  if(t.max) return kindOf(ex) === 'weight' ? `test: ${wTxt(ex, t.weightKg)}, co nejvíc opakování` : 'test: co nejvíc';
+  const u = perSide(ex) ? ' / strana' : '';
+  return kindOf(ex) === 'weight' ? `${w.length}× ${t.lo}–${t.hi}${u} · ${wTxt(ex, t.weightKg)}` : kindOf(ex) === 'hold' ? `${w.length}× ${t.holdSec} s${u}` : `${w.length}× ${t.reps} opak.${u}`;
+}
+
+/* =====================================================================
+   DNES
+   ===================================================================== */
+let _plan = null;
+const planKey = () => JSON.stringify([today(), choice, S.meta.pauses, S.profile, S.settings.rest, (S.sessions || []).length, (S.sets || []).length, (S.attempts || []).length]);
+function todayPlan(){
+  if(activePause() && !travelPause()) return null;
+  if(!choice && !S.profile.days[dayIdOf(today())]) return null;
+  const o = choice || (travelPause() ? { short:true } : {}), k = planKey();
+  if(_plan?.k !== k) _plan = { k, p:buildPlan(o) };
+  return _plan.p;
+}
+function weekView(d){
+  const mon = mondayOf(d);
+  return DAYS.map((x, i) => { const date = addDays(mon, i), ses = (S.sessions || []).filter(s => s.date === date), done = doneSessions().some(s => s.date === date);
+    const st = done ? 'done' : ses.some(s => s.status === 'in_progress') ? 'run' : ses.some(s => s.status === 'skipped') ? 'skipped' : !S.profile.days[x.id] ? 'rest' : pausedOn(date) ? 'paused' : date < d ? (date < ymd(new Date(S.profile.onboardingDoneAt)) ? 'rest' : 'missed') : 'planned';
+    return { ...x, date, st }; });
+}
+function painAlert(){
+  const from = addDays(today(), -14), c = {};
+  for(const s of S.sessions || []) if(s.date >= from) for(const a of new Set((s.pain || []).map(p => p.area))) c[a] = (c[a] || 0) + 1;
+  const a = Object.entries(c).find(([, n]) => n >= 3); return a ? LIMIT_AREAS.find(l => l.id === a[0])?.name : null;
+}
+function vToday(){
+  const d = today(), g = game(), xp = g.level, ci = cycleInfo(d), pause = activePause(), away = travelPause(), wk = weekView(d), plan = todayPlan();
+  const doneToday = doneSessions().some(s => s.date === d), skipped = (S.sessions || []).some(s => s.date === d && s.status === 'skipped');
+  const bk = S.meta.lastBackupAt || S.meta.createdAt, needBk = g.n > 3 && daysBetween(ymd(new Date(bk)), d) >= 14;
+  let main;
+  if(pause && !away) main = `<div class="card"><h2>⏸️ Pauza od ${fmtDate(pause.from)}</h2><p>${pause.reason === 'sick' ? 'Hlavně se vylež. ' : ''}Nic teď neplánuju a série týdnů je zmrazená.</p><button class="btn primary block" data-act="pause-end">Jsem zpátky</button></div>`;
+  else if(!plan){
+    const nx = wk.find(w => w.date > d && w.st === 'planned');
+    main = `<div class="card"><h2>Dnes volno 😌</h2><p class="muted">${nx ? `Další trénink: ${DAY_LONG[nx.id]} ${fmtDate(nx.date)}` : 'Tenhle týden už nic dalšího v plánu není.'}</p>
+      <div class="row mt"><button class="btn" data-act="pick" data-v="full">Chci cvičit i dnes</button></div><button class="btn block mt" data-act="pick" data-v="short">🧳 Jen krátký (15 min)</button></div>`;
+  } else {
+    const T = plan.templateId === 'BOSS' ? null : TPL[plan.templateId];
+    main = `<div class="card"><div class="between"><div><span class="tag p1">${T ? T.tag : '👹 boss'}</span>${plan.kind !== 'normal' && T ? `<span class="tag p2">${KIND_NAME[plan.kind]}</span>` : ''}</div><span class="muted small">≈ ${plan.estimatedMin} min ${EST}</span></div>
+      <h2 class="mt">${tplName(plan.templateId)}</h2>
+      ${doneToday ? '<div class="note info">Dnes už máš odcvičeno ✅ Další trénink je navíc.</div>' : skipped ? '<div class="note">Dnešní trénink je označený jako vynechaný.</div>' : ''}
+      ${{ intro:'<div class="note info">První 4 tréninky jsou kratší, ať si tělo zvykne. Nechej si v každé sérii 2–3 opakování v zásobě.</div>', deload:'<div class="note info">Lehčí týden: méně sérií a nižší váhy. Na konci týdne čeká boss 👹</div>',
+          'return':'<div class="note info">Po delší pauze začínáme lehčeji. Příště se vrátíš na své váhy.</div>', boss:'<div class="note info"><b>Boss!</b> U každého cviku jedna série na co nejvíc v dobré technice. Skonči, když cítíš, že další opakování už by nebylo čisté. Porazíš ho, když se zlepšíš aspoň v 60 % testů.</div>' }[plan.kind] || ''}
+      ${plan.circuit ? '<div class="note info">Kruhový trénink: od každého cviku jedna série, pak další kolo. Pauzy jen 20 s.</div>' : ''}
+      ${plan.plan.map(it => it.refType === 'list' ? `<div class="pl"><b class="muted">${it.title}</b><div class="small muted">${itemSummary(it)}</div></div>`
+        : `<div class="wl tapable" data-act="ex-detail" data-v="${it.refId}" data-id="${it.slot}">${figSvg(FIG[it.refId], 'fig sm')}<div class="grow"><b>${esc(it.title)}</b><div class="small muted">${itemSummary(it)}</div></div><span class="muted">›</span></div>`).join('')}
+      <label class="f">Kde dnes cvičíš?</label><div class="chips">${Object.entries(PLACES).map(([id, p]) => `<button class="chip sm ${!plan.circuit && plan.place === id ? 'on' : ''}" data-act="pick-place" data-v="${id}">${p.i} ${id === 'home' ? 'Doma' : p.n}</button>`).join('')}<button class="chip sm ${plan.circuit ? 'on' : ''}" data-act="pick" data-v="short">🧳 Krátký</button></div>
+      ${plan.kind === 'boss' ? '' : `<label class="f">Jiný trénink</label><div class="chips">${(plan.circuit ? ['C1','C2'] : tplsFor(S.profile)).map(t => `<button class="chip sm ${plan.templateId === t ? 'on' : ''}" data-act="pick-tpl" data-v="${t}">${TPL[t].n}</button>`).join('')}</div>`}</div>`;
+  }
+  const pa = painAlert();
+  return `${navBar('today')}
+  <div class="xpbar"><div class="between small"><b>Level ${xp.lvl} · ${xp.title}</b><span class="muted">${xp.cur} / ${xp.need} XP</span></div><div class="bar"><i style="width:${Math.min(100, xp.cur / xp.need * 100)}%"></i></div></div>
+  <h1>Dnes <span class="muted sub">${DAY_LONG[dayIdOf(d)]} ${fmtDate(d)}</span></h1>
+  <p class="small muted">Cyklus ${ci.index + 1} · týden ${ci.week}/6${ci.week === 6 ? ' (lehčí + boss)' : ''} · 🔥 ${g.streak.cur} ${weeksWord(g.streak.cur)} v řadě (tento ${g.streak.now}/${g.streak.need})</p>
+  ${pa ? `<div class="note bad">Za poslední dva týdny opakovaně zapisuješ bolest: <b>${pa}</b>. Zajdi s tím k lékaři nebo fyzioterapeutovi. V dotazníku (Profil) můžeš tohle místo označit, aby ho appka šetřila.</div>` : ''}
+  ${needBk ? '<div class="note">Dlouho nemáš zálohu. <button class="btn" style="min-height:40px" data-act="export">Uložit zálohu</button></div>' : ''}
+  ${away ? `<div class="card"><div class="between"><b>🏖️ Mimo domov od ${fmtDate(away.from)}</b><button class="btn" style="min-height:44px" data-act="pause-end">Jsem zpátky</button></div><p class="small muted">Místo plánu dostáváš krátké tréninky bez vybavení. Když je nestihneš, série týdnů se jen zmrazí.</p></div>` : ''}
+  ${main}
+  <div class="card"><h3>Tento týden</h3><div class="week">${wk.map(w => `<div class="wd ${w.date === d ? 'now' : ''} st-${w.st}"><span>${w.s}</span><i>${{ done:'✅', run:'▶️', skipped:'–', paused:'❄️', missed:'✗', planned:'💪', rest:'·' }[w.st]}</i></div>`).join('')}</div></div>
+  ${!pause ? `<div class="row">${plan && !doneToday && !skipped && S.profile.days[dayIdOf(d)] ? '<button class="btn ghost" data-act="skip-today">Dnes vynechám</button>' : ''}<button class="btn ghost" data-act="pause-start">Nemoc / dovolená</button></div>` : ''}
+  ${plan ? `<div class="footer"><div class="inner"><button class="btn" data-act="start" data-v="test">Zkušební</button><button class="btn primary" data-act="start" data-v="real">Start ▶</button></div></div>` : ''}`;
+}
+const videoUrl = ex => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(ex.en + ' tutorial');
+const howTo = (ex, open) => `<details class="howto" ${open ? 'open' : ''}><summary>Jak na to</summary><ul class="lst">${(TIPS[ex.id] || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul><a class="btn ghost" style="min-height:44px" href="${videoUrl(ex)}" target="_blank" rel="noopener">▶ Videa na YouTube</a></details>`;
+
+/* ---------- Výměna cviku ---------- */
+function altsFor(slot, exId, place, used){
+  const P = S.profile; let ids = [];
+  if(slot === 'short') ids = EXL.map(e => e[0]).filter(id => EX[id].group === EX[exId].group && !EX[id].eq && !['dead_hang','neg_pullup','pullup','back_ext'].includes(id));
+  else { ids = slotCands(slot, place, P).map(([e]) => e);
+    if(slot === 'hpush' || slot === 'hpush2') ids.push(...LADDER.push.nodes.map(n => n.ex));
+    if(slot === 'core' || slot === 'side') ids.push('dead_bug', 'plank', 'side_plank', 'bird_dog', 'leg_raise'); }
+  return [...new Set(ids)].filter(id => id !== exId && !used.has(id) && !risky(id, P));
+}
+function swapSheet(slot, exId, place, used, onPick, permanentOnly){
+  const alts = altsFor(slot, exId, place, used); let keep = !!permanentOnly;
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="sheet scroll"><h2>Vyměnit cvik</h2><p class="muted small">Místo „${esc(EX[exId].name)}“ (${SLOT_NAME[slot] || GROUPS[EX[exId].group]})</p>
+    ${alts.length ? alts.map(id => `<div class="wl tapable" data-x="${id}">${figSvg(FIG[id], 'fig sm')}<b class="grow">${esc(EX[id].name)}</b><span class="muted">›</span></div>`).join('') : '<p>Pro tohle místo teď nemám jinou vhodnou variantu. Cvik můžeš přeskočit.</p>'}
+    ${slot === 'short' || permanentOnly || !alts.length ? '' : '<div class="between mt"><span>Používat i příště</span><button class="toggle" data-keep aria-label="Používat i příště"></button></div>'}
+    <button class="btn ghost block" data-cancel>Zavřít</button></div>`;
+  m.addEventListener('click', async e => {
+    const k = e.target.closest('[data-keep]'); if(k){ keep = !keep; k.classList.toggle('on', keep); return; }
+    const x = e.target.closest('[data-x]'); if(x){ m.remove(); await onPick(x.dataset.x, keep); return; }
+    if(e.target.closest('[data-cancel]') || e.target === m) m.remove();
+  });
+  document.body.appendChild(m);
+}
+async function pinSlot(place, tpl, slot, ex){ S.profile.slots = { ...(S.profile.slots || {}), [`${place}.${tpl}.${slot}`]:ex }; await writeStores({ profile:S.profile }); }
+function exDetail(exId, slot){
+  const ex = EX[exId], plan = todayPlan(), m = document.createElement('div'); m.className = 'modal';
+  const can = slot && plan && plan.kind !== 'boss' && slot !== 'short';
+  m.innerHTML = `<div class="sheet scroll"><h2>${esc(ex.name)}</h2><div class="figbox">${figSvg(FIG[exId])}</div>${howTo(ex, true)}
+    ${can ? '<button class="btn block" data-swap>🔄 Vyměnit za jiný cvik</button>' : ''}<button class="btn ghost block" data-cancel>Zavřít</button></div>`;
+  m.addEventListener('click', e => {
+    if(e.target.closest('[data-swap]')){ m.remove(); swapSheet(slot, exId, plan.place, new Set(plan.plan.map(i => i.refId)), async id => { await pinSlot(plan.place, plan.baseTpl, slot, id); keepScroll(); toast('Vyměněno i pro další tréninky.'); }, true); }
+    else if(e.target.closest('[data-cancel]') || e.target === m) m.remove();
+  });
+  document.body.appendChild(m);
+}
+/* =====================================================================
+   AKTIVNÍ TRÉNINK
+   ===================================================================== */
+let ACT = null;   // { s, sets[], test, cur:{i,k}, input, override{}, rest, restDoneAt, sw }
+const itemSets = id => ACT.sets.filter(x => x.itemId === id).sort((a, b) => a.setIndex - b.setIndex);
+const itemDone = it => it.skipped || itemSets(it.id).length >= it.sets.length;
+const endCur = () => ({ i:ACT.s.plan.length, k:0 });
+const curItem = () => ACT.s.plan[ACT.cur.i];
+function firstOpen(from = ACT.cur?.i || 0){
+  const p = ACT.s.plan, n = p.length;
+  if(ACT.s.circuit){
+    let best = null;
+    p.forEach((it, i) => { if(itemDone(it)) return; const k = itemSets(it.id).length; if(!best || (p[best.i].refType !== 'list' && k < best.k)) best = { i, k }; });
+    return best;
+  }
+  for(let j = 0; j < n; j++){ const i = (from + j) % n; if(!itemDone(p[i])) return { i, k:itemSets(p[i].id).length }; }
+  return null;
+}
+async function persistAct(){
+  Object.assign(ACT.s, { cursor:ACT.cur, override:ACT.override, restEnd:ACT.rest?.end || null, restTotal:ACT.rest?.total || null });
+  if(ACT.test){ try{ localStorage.setItem(KEY_TEST, JSON.stringify({ s:ACT.s, sets:ACT.sets })); }catch(e){} return; }
+  await writeStores({ sessions:[ACT.s], sets:ACT.sets });
+}
+function painCheck(plan){
+  return new Promise(res => {
+    const sel = new Set(), m = document.createElement('div'); m.className = 'modal';
+    const hit = it => it.refType === 'exercise' && EX[it.refId].risk.some(r => sel.has(r));
+    const draw = () => { const h = plan.plan.filter(hit).map(i => i.title);
+      m.innerHTML = `<div class="sheet"><h2>Bolí tě dnes něco?</h2><p class="muted">Myslím bolest, ne únavu nebo namožené svaly.</p>
+        <div class="chips">${LIMIT_AREAS.map(a => `<button class="chip ${sel.has(a.id) ? 'bad' : ''}" data-p="${a.id}">${a.name}</button>`).join('')}</div>
+        ${h.length ? `<div class="note">Dnes vynechám: ${esc(h.join(', '))}.</div>` : ''}${sel.size ? '<div class="note small">Zbytek cvič opatrně a jen bez bolesti. Když bolest trvá, zajdi k lékaři nebo fyzioterapeutovi.</div>' : ''}
+        <button class="btn primary block" data-go>${sel.size ? 'Pokračovat' : 'Nic nebolí ✓'}</button><button class="btn ghost block" data-cancel>Zpět</button></div>`; };
+    draw();
+    m.addEventListener('click', e => {
+      const p = e.target.closest('[data-p]'); if(p){ sel.has(p.dataset.p) ? sel.delete(p.dataset.p) : sel.add(p.dataset.p); draw(); return; }
+      if(e.target.closest('[data-go]')){ const s = { ...plan, plan:plan.plan.filter(it => !hit(it)) }; if(sel.size) s.pain = [...sel].map(area => ({ area, when:'before' })); m.remove(); res(s); return; }
+      if(e.target.closest('[data-cancel]') || e.target === m){ m.remove(); res(null); }
+    });
+    document.body.appendChild(m);
+  });
+}
+async function startSession(mode){
+  const tp = todayPlan(); if(!tp) return;
+  audioUnlock();
+  const s = await painCheck(JSON.parse(JSON.stringify(tp))); if(!s) return;
+  if(!s.plan.some(i => i.refType === 'exercise')){ toast('Dnes by nezbyl žádný bezpečný cvik. Radši si odpočiň.'); return; }
+  s.id = uuid(); s.status = 'in_progress'; s.startedAt = new Date().toISOString(); if(mode === 'test') s.test = true;
+  ACT = { s, sets:[], test:mode === 'test', cur:{ i:0, k:0 }, override:{}, rest:null };
+  resetInput(); await persistAct(); wakeLockOn(); view = 'active'; render(); scrollTo(0, 0);
+}
+function resumeSession(s, sets, test){
+  ACT = { s, sets:sets || [], test, cur:s.cursor || { i:0, k:0 }, override:s.override || {}, rest:null };
+  if(s.restEnd && s.restEnd > Date.now()) ACT.rest = { end:s.restEnd, total:s.restTotal || 90, beeped:{} };
+  resetInput(); wakeLockOn();
+}
+function resetInput(){
+  ACT.sw = null; const it = curItem(); if(!it || it.refType === 'list'){ ACT.input = {}; return; }
+  const t = it.sets[ACT.cur.k] || it.sets.at(-1), out = { weightKg:t.weightKg ?? null, reps:t.reps ?? null, holdSec:t.holdSec ?? null, feel:null };
+  if(!t.isWarmup){
+    const prev = itemSets(it.id).filter(x => !x.isWarmup).at(-1);
+    if(prev && prev.actual.weightKg != null) out.weightKg = prev.actual.weightKg;   // upravená váha platí i pro další série
+    Object.assign(out, ACT.override[it.id] || {});
+  }
+  ACT.input = out;
+}
+function vActive(){
+  const s = ACT.s, it = curItem(), done = ACT.sets.filter(isWork).length, total = s.plan.reduce((a, p) => a + (p.refType === 'list' ? 0 : p.sets.filter(t => !t.isWarmup).length), 0);
+  const head = `<div class="between"><div><span class="tag p1">${tplName(s.templateId)}</span>${ACT.test ? '<span class="tag p3">zkušební</span>' : ''}<span class="small muted" id="elapsed">${fmtTime((Date.now() - new Date(s.startedAt)) / 1000)}</span></div><button class="btn ghost" style="min-height:44px" data-act="finish-ask">Ukončit</button></div>
+    <div class="bar" style="margin:8px 0 4px"><i style="width:${total ? Math.min(100, done / total * 100) : 0}%"></i></div><p class="small muted">${done} / ${total} sérií</p>`;
+  let card;
+  if(!it) card = `<div class="card"><h2>Hotovo 💪</h2><p>Všechno je odcvičené. Ulož trénink.</p></div><div class="footer"><div class="inner"><button class="btn primary" data-act="sess-finish">Uložit trénink</button></div></div>`;
+  else if(it.refType === 'list') card = `<div class="card cur"><span class="tag">${it.block === 'warmup' ? 'na začátek' : 'na závěr'}</span><h2 class="mt">${esc(it.title)}</h2>${it.list.map(x => `<div class="wl">${figSvg(FIG[x], 'fig sm')}<span>${esc(WU[x])}</span></div>`).join('')}</div>
+    <div class="footer"><div class="inner"><button class="btn primary" data-act="list-done">Hotovo ✓</button></div></div>`;
+  else card = setCard(it);
+  return `${head}<div id="restbox">${restHtml()}</div>${card}
+  <div class="card"><h3>Plán</h3>${s.plan.map((p, i) => { const n = itemSets(p.id).length, tot = p.sets.length;
+    return `<div class="pi ${p.skipped || n >= tot ? 'done' : i === ACT.cur.i ? 'cur' : ''}" data-act="jump" data-v="${i}"><div class="between"><b>${esc(p.title)}</b><span class="small muted">${p.refType === 'list' ? (n ? '✓' : '') : p.skipped ? 'přeskočeno' : `${n}/${tot}`}</span></div>
+    ${n && p.refType !== 'list' ? `<div class="chips mt">${itemSets(p.id).map(x => `<button class="chip sm ${x.isWarmup ? 'wu' : ''} ${x.feel === 'hard' ? 'heavy' : ''}" data-act="edit-set" data-id="${x.id}">${esc(actualText(x))}</button>`).join('')}</div>` : ''}</div>`; }).join('')}</div>`;
+}
+function actualText(x){ const a = x.actual; return a.holdSec != null ? `${a.holdSec} s` : a.weightKg != null ? `${fmt(a.weightKg)} kg × ${a.reps}` : `${a.reps}×`; }
+function stepper(f, val, label){
+  return `<div class="stp"><label>${label}</label><div class="stp-in"><button class="btn" data-act="adj" data-f="${f}" data-v="-1" aria-label="${label} méně">−</button><input type="number" inputmode="decimal" step="any" min="0" data-in="${f}" value="${val ?? ''}"><button class="btn" data-act="adj" data-f="${f}" data-v="1" aria-label="${label} více">+</button></div></div>`;
+}
+const FEEL = [['easy','Lehké'],['ok','Akorát'],['hard','Těžké']];
+function setCard(it){
+  const ex = EX[it.refId], k = ACT.cur.k, t = it.sets[Math.min(k, it.sets.length - 1)], mk = kindOf(ex), inp = ACT.input;
+  const wi = it.sets.slice(0, k + 1).filter(x => !x.isWarmup).length, wt = it.sets.filter(x => !x.isWarmup).length, side = perSide(ex) ? ' (na stranu)' : '';
+  const inputs = mk === 'weight' ? stepper('weightKg', inp.weightKg, weightLabel(ex) + ' (kg)') + stepper('reps', inp.reps, 'Opakování' + side)
+    : mk === 'hold' ? stepper('holdSec', inp.holdSec, 'Výdrž (s)' + side) + `<button class="btn block sw ${ACT.sw ? 'on' : ''}" data-act="sw">${ACT.sw ? '⏹ Stop' : '⏱ Stopky'}<span id="swv">${ACT.sw ? ' ' + Math.floor((Date.now() - ACT.sw) / 1000) + ' s' : ''}</span></button>` : stepper('reps', inp.reps, 'Opakování' + side);
+  return `<div class="card cur"><h2>${esc(ex.name)}</h2><div class="figbox">${figSvg(FIG[ex.id])}</div>${howTo(ex, false)}
+    ${it.first && k === 0 && mk === 'weight' ? '<div class="note info small">Poprvé: váha je jen odhad. Klidně ji změň tak, aby ti na konci série zbývala 2–3 opakování v zásobě.</div>' : ''}
+    ${it.boss && !t.isWarmup ? '<div class="note small">Jedna série na co nejvíc. Skonči, dokud je technika čistá.' + (['squat_bar','bench_bar'].includes(ex.id) ? ' Jen s jistícími tyčemi nebo s parťákem.' : '') + '</div>' : ''}
+    <div class="target"><span>${t.isWarmup ? 'Rozcvičovací série' : `${ACT.s.circuit ? 'Kolo' : 'Série'} ${wi} z ${wt}`}</span><b>${esc(targetText(it, t))}</b></div>
+    <div class="inputs">${inputs}</div>
+    ${t.isWarmup || t.max ? '' : `<label class="f">Jaké to bylo? (nepovinné)</label><div class="chips">${FEEL.map(([v, n]) => chip(inp.feel === v, 'feel', v, n)).join('')}</div>`}
+    <div class="row mt"><button class="btn ghost sm" data-act="swap">🔄 Vyměnit</button><button class="btn ghost sm" data-act="skip-item">Přeskočit</button><button class="btn ghost sm" data-act="pain">🩹 Bolí to</button></div></div>
+  ${ACT.rest ? '' : '<div class="footer"><div class="inner"><button class="btn primary" data-act="log">Zapsat sérii ✓</button></div></div>'}`;
+}
+async function logSet(){
+  const it = curItem(); if(!it || it.refType === 'list') return;
+  const ex = EX[it.refId], k = itemSets(it.id).length, t = it.sets[Math.min(k, it.sets.length - 1)], mk = kindOf(ex), inp = ACT.input, int = v => Math.min(999, Math.max(0, Math.round(Number(v) || 0)));
+  if(ACT.sw){ inp.holdSec = Math.floor((Date.now() - ACT.sw) / 1000); ACT.sw = null; }
+  const actual = mk === 'weight' ? { weightKg:Math.min(999, Math.max(0, Number(inp.weightKg) || 0)), reps:int(inp.reps) } : mk === 'hold' ? { holdSec:int(inp.holdSec) } : { reps:int(inp.reps) };
+  if(mk === 'weight' && !actual.weightKg && actual.reps){ toast('Doplň váhu.'); return; }
+  const rec = { id:uuid(), sessionId:ACT.s.id, itemId:it.id, refType:'exercise', refId:it.refId, setIndex:k, isWarmup:!!t.isWarmup, target:{ ...t }, actual, feel:inp.feel || null, completedAt:new Date().toISOString() };
+  ACT.sets.push(rec);
+  const last = k + 1 >= it.sets.length, val = valOf(rec), low = !t.isWarmup && !t.max && !it.boss && (rec.feel === 'hard' && val < (mk === 'weight' ? t.lo : t.reps || t.holdSec) || val < (mk === 'weight' ? t.lo : (t.reps || t.holdSec) * 0.7));
+  const next = firstOpen(); ACT.cur = next || endCur(); resetInput();
+  if(!next) ACT.rest = null; else startRest(ACT.s.circuit ? it.restSec : t.isWarmup || last ? 60 : it.restSec, ACT.s.circuit || last ? 'Přechod na další cvik' : 'Pauza');
+  await persistAct(); render(); scrollTo(0, 0);
+  if(low && !last && !ACT.s.circuit) offerLower(it, rec);
+}
+function offerLower(it, rec){
+  const ex = EX[it.refId], mk = kindOf(ex); let opts = [];
+  if(mk === 'weight'){ const l = weightsFor(ex, ACT.s.place, S.profile), a = nextWeight(ex, rec.actual.weightKg, -1, l), b = a && nextWeight(ex, a, -1, l); opts = [a, b].filter(Boolean).map(w => ({ n:wTxt(ex, w), ov:{ weightKg:w } })); }
+  else { const f = mk === 'hold' ? 'holdSec' : 'reps', v = Math.max(1, valOf(rec)); opts = [...new Set([v, Math.max(1, Math.round(v * 0.8))])].map(x => ({ n:mk === 'hold' ? `${x} s` : `${x} opak.`, ov:{ [f]:x } })); }
+  if(!opts.length) return;
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="sheet"><h2>Bylo to moc těžké?</h2><p class="muted">Ulehčím zbývající série: ${esc(it.title)}.</p>${opts.map((o, i) => `<button class="btn ${i ? '' : 'primary'} block" data-o="${i}">Zbytek na ${esc(o.n)}</button>`).join('')}<button class="btn ghost block" data-cancel>Nechat, jak je</button></div>`;
+  m.addEventListener('click', e => { const o = e.target.closest('[data-o]');
+    if(o){ m.remove(); if(!ACT) return; ACT.override[it.id] = opts[+o.dataset.o].ov; resetInput(); persistAct(); render(); } else if(e.target.closest('[data-cancel]') || e.target === m) m.remove(); });
+  document.body.appendChild(m);
+}
+function swapActive(){
+  const it = curItem(); if(!it || it.refType === 'list') return;
+  swapSheet(it.slot, it.refId, ACT.s.place, new Set(ACT.s.plan.map(p => p.refId)), async (id, keep) => {
+    const done = itemSets(it.id).filter(x => !x.isWarmup).length, left = it.sets.filter(x => !x.isWarmup).length - done;
+    const n = buildItem(it.slot, id, ACT.s.kind, ACT.s.place, ACT.s.circuit), w = n.sets.filter(x => !x.isWarmup);
+    n.sets = [...n.sets.filter(x => x.isWarmup), ...w.slice(0, Math.max(1, left))];
+    const at = ACT.s.plan.indexOf(it);
+    if(itemSets(it.id).length){ it.sets = it.sets.slice(0, itemSets(it.id).length); ACT.s.plan.splice(at + 1, 0, n); ACT.cur = { i:at + 1, k:0 }; } else { ACT.s.plan[at] = n; ACT.cur = { i:at, k:0 }; }
+    if(keep && ACT.s.baseTpl && ACT.s.kind !== 'boss') await pinSlot(ACT.s.place, ACT.s.baseTpl, it.slot, id);
+    resetInput(); await persistAct(); render(); scrollTo(0, 0); toast(`Vyměněno: ${EX[id].name}`);
+  });
+}
+async function skipItem(){ const it = curItem(); if(!it) return; it.skipped = true; ACT.cur = firstOpen() || endCur(); resetInput(); await persistAct(); render(); scrollTo(0, 0); }
+function painSheet(){
+  const it = curItem(); if(!it) return; const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="sheet"><h2>Co bolí?</h2><p class="muted">Cvik vynechám a bolest zapíšu.</p>${LIMIT_AREAS.map(a => `<button class="btn block" data-p="${a.id}">${a.name}</button>`).join('')}<p class="small muted">Ostrá bolest, brnění nebo tlak na hrudi: přestaň cvičit a řeš to s lékařem.</p><button class="btn ghost block" data-cancel>Zrušit</button></div>`;
+  m.addEventListener('click', async e => { const p = e.target.closest('[data-p]');
+    if(p){ m.remove(); ACT.s.pain = [...(ACT.s.pain || []), { area:p.dataset.p, when:'during', ex:it.refId }]; await skipItem(); toast('Zapsáno, cvik vynechán.'); } else if(e.target.closest('[data-cancel]') || e.target === m) m.remove(); });
+  document.body.appendChild(m);
+}
+function editSetSheet(id){
+  const x = ACT.sets.find(y => y.id === id); if(!x) return;
+  const it = ACT.s.plan.find(p => p.id === x.itemId), mk = kindOf(EX[x.refId]), m = document.createElement('div'); m.className = 'modal'; let feel = x.feel;
+  const f = (k, l) => `<label class="f">${l}</label><input type="number" inputmode="decimal" step="any" min="0" data-e="${k}" value="${x.actual[k] ?? ''}">`;
+  m.innerHTML = `<div class="sheet"><h2>Upravit sérii</h2><p class="muted small">${esc(it.title)}</p>${mk === 'weight' ? f('weightKg', 'Váha (kg)') + f('reps', 'Opakování') : mk === 'hold' ? f('holdSec', 'Výdrž (s)') : f('reps', 'Opakování')}
+    ${x.isWarmup ? '' : `<div class="chips mt">${FEEL.map(([v, n]) => `<button class="chip ${feel === v ? 'on' : ''}" data-q="${v}">${n}</button>`).join('')}</div>`}
+    <button class="btn primary block" data-save>Uložit</button><button class="btn ghost block" data-del>Smazat sérii</button><button class="btn ghost block" data-cancel>Zavřít</button></div>`;
+  m.addEventListener('click', async e => {
+    const q = e.target.closest('[data-q]'); if(q){ feel = q.dataset.q; m.querySelectorAll('[data-q]').forEach(b => b.classList.toggle('on', b === q)); return; }
+    if(e.target.closest('[data-save]')){ m.querySelectorAll('[data-e]').forEach(i => { const v = num(i.value); if(v != null) x.actual[i.dataset.e] = i.dataset.e === 'weightKg' ? v : Math.round(v); }); x.feel = feel; m.remove(); await persistAct(); render(); return; }
+    if(e.target.closest('[data-del]')){ ACT.sets = ACT.sets.filter(y => y !== x); itemSets(x.itemId).forEach((y, i) => y.setIndex = i); if(!ACT.test) await deleteRecords('sets', [x.id]); it.skipped = false;
+      ACT.cur = firstOpen() || endCur(); resetInput(); m.remove(); await persistAct(); render(); return; }
+    if(e.target.closest('[data-cancel]') || e.target === m) m.remove();
+  });
+  document.body.appendChild(m);
+}
+async function deleteRecords(store, ids){
+  const db = await openDB(), t = db.transaction([store], 'readwrite');
+  for(const id of ids) t.objectStore(store).delete(id);
+  await txDone(t);
+}
+
+
+/* ---------- Časovač pauzy ---------- */
+function startRest(sec, label){
+  if(!(sec > 0)){ ACT.rest = null; return; }
+  ACT.rest = { end: Date.now() + sec * 1000, total: sec, label, beeped:{} };
+  ACT.restDoneAt = null;
+}
+function restHtml(){
+  if(!ACT?.rest){
+    return ACT?.restDoneAt && Date.now() - ACT.restDoneAt < 20000 ? `<div class="restdone">⏰ Pauza skončila – jdeš na to!</div>` : '';
+  }
+  const left = (ACT.rest.end - Date.now()) / 1000, pct = Math.max(0, Math.min(100, left / ACT.rest.total * 100));
+  const it = curItem(), t = it && it.refType !== 'list' ? it.sets[Math.min(ACT.cur.k, it.sets.length - 1)] : null;
+  return `<div class="rest">
+    <div class="small muted">${esc(ACT.rest.label || 'Pauza')}</div>
+    <div class="rest-t" id="restT">${fmtTime(Math.ceil(left))}</div>
+    <div class="bar"><i id="restBar" style="width:${pct}%"></i></div>
+    ${it ? `<p class="small">Další: <b>${esc(it.title)}</b>${t ? ' · ' + esc(targetText(it, t)) : ''}</p>` : ''}
+    <div class="row"><button class="btn" data-act="rest-add" data-v="-15">−15 s</button><button class="btn" data-act="rest-add" data-v="30">+30 s</button>
+      <button class="btn primary" data-act="rest-skip">Přeskočit</button></div></div>`;
+}
+function restTick(){
+  if(view !== 'active' || !ACT) return;
+  const el = document.getElementById('elapsed');
+  if(el) el.textContent = fmtTime((Date.now() - new Date(ACT.s.startedAt)) / 1000);
+  const sw = document.getElementById('swv');
+  if(sw && ACT.sw){
+    const v = Math.floor((Date.now() - ACT.sw) / 1000); sw.textContent = ' ' + v + ' s';
+    const tgt = curItem()?.sets?.[ACT.cur.k]?.holdSec;
+    if(tgt && v === tgt && !ACT.swBeeped){ ACT.swBeeped = true; beep(1200, 0.25); }
+  }
+  if(!ACT.rest) return;
+  const left = (ACT.rest.end - Date.now()) / 1000;
+  const T = document.getElementById('restT'), B = document.getElementById('restBar');
+  if(T) T.textContent = fmtTime(Math.ceil(left));
+  if(B) B.style.width = Math.max(0, left / ACT.rest.total * 100) + '%';
+  const s = Math.ceil(left);
+  if(s <= 3 && s >= 1 && !ACT.rest.beeped[s]){ ACT.rest.beeped[s] = true; beep(880, 0.12); }
+  if(left <= 0){
+    const late = -left;
+    ACT.rest = null; ACT.restDoneAt = Date.now();
+    if(late < 5){ beep(1320, 0.6); flash(); }
+    else { beep(1320, 0.4); toast(`Pauza skončila před ${Math.round(late)} s.`); }
+    if(S.settings?.vibration !== false && navigator.vibrate) navigator.vibrate([300, 100, 300]);
+    render();   // konec pauzy → znovu ukázat „Zapsat sérii“
+    persistAct();
+  }
+}
+setInterval(restTick, 250);
+// iPhone pustí zvuk jen po dotyku – každé klepnutí udrží zvuk „odemčený“
+document.addEventListener('touchend', () => { if(view === 'active') audioUnlock(); }, { passive:true });
+document.addEventListener('click', () => { if(view === 'active') audioUnlock(); });
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'visible'){ if(view === 'active') wakeLockOn(); audioResume(); restTick(); }
+});
+function flash(){
+  document.body.classList.add('flash'); setTimeout(() => document.body.classList.remove('flash'), 1500);
+}
+
+
+/* ---------- Zvuk ---------- */
+let AC = null;
+// Dva režimy (iPhone neumí oba najednou):
+//  - výchozí „ambient“: pípnutí se přimíchá do hudby (Spotify hraje dál), ale mlčí při ztišeném zvonění;
+//  - settings.soundStopsMusic „playback“: pípá i při ztišeném zvonění, ale iPhone zastaví hudbu z jiných aplikací.
+function wavUrl(freq, dur){
+  const rate = 22050, n = Math.floor(rate * dur), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (o, str) => { for(let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  for(let i = 0; i < n; i++){
+    const env = Math.min(1, i / (rate * 0.01), (n - i) / (rate * 0.03));
+    v.setInt16(44 + i * 2, Math.sin(2 * Math.PI * freq * i / rate) * env * 0.9 * 32767, true);
+  }
+  return URL.createObjectURL(new Blob([buf], { type:'audio/wav' }));
+}
+let SILENT = null, KEEP = null;
+function audioUnlock(){
+  try{
+    const loud = !!S.settings?.soundStopsMusic, type = loud ? 'playback' : 'ambient';
+    // Nastavit před prvním zvukem a jen při změně – opakované nastavení na iPhonu zvuk přeruší
+    if(navigator.audioSession && navigator.audioSession.type !== type){ try{ navigator.audioSession.type = type; }catch(e){} }
+    if(!loud) mediaStop();
+    if(!AC){ const C = window.AudioContext || window.webkitAudioContext; if(C) AC = new C(); }
+    if(AC){
+      if(AC.state !== 'running') AC.resume().catch(() => {});
+      // Neslyšná smyčka udrží zvuk připravený až do konce pauzy (iPhone nečinný zvuk uspí a bez dotyku ho nepustí)
+      if(!KEEP){
+        const g = AC.createGain(); g.gain.value = 0; g.connect(AC.destination);
+        KEEP = AC.createBufferSource(); KEEP.buffer = AC.createBuffer(1, 22050, 22050); KEEP.loop = true; KEEP.connect(g); KEEP.start(0);
+      }
+    }
+    // Starší iOS: tichá smyčka přes <audio> přepne iPhone do režimu přehrávání médií → Web Audio není ztlumené
+    if(loud){
+      if(!SILENT){ SILENT = new Audio(wavUrl(0, 1)); SILENT.loop = true; SILENT.setAttribute('playsinline', ''); }
+      if(SILENT.paused){ const p = SILENT.play(); if(p && p.catch) p.catch(() => {}); }
+    }
+  }catch(e){}
+}
+function mediaStop(){ try{ SILENT && !SILENT.paused && SILENT.pause(); }catch(e){} }
+// Konec tréninku: zastavit všechny smyčky, ať appka nedrží zvuk telefonu
+function silentStop(){
+  mediaStop();
+  try{ if(KEEP){ KEEP.stop(); KEEP.disconnect(); } }catch(e){}
+  KEEP = null;
+}
+function audioResume(){ try{ if(AC && AC.state !== 'running') AC.resume().catch(() => {}); }catch(e){} }
+function beep(freq=880, dur=0.15){
+  if(S.settings?.sound === false || !AC) return;
+  if(AC.state === 'running') return tone(freq, dur);
+  // Zvuk je uspaný: pípnout, jen když se probudí hned. Jinak by se zmeškaná pípnutí ozvala později najednou.
+  const asked = Date.now();
+  try{ AC.resume().then(() => { if(Date.now() - asked < 800) tone(freq, dur); }).catch(() => {}); }catch(e){}
+}
+function tone(freq, dur){
+  try{
+    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+  }catch(e){}
+}
+// Rozsvícený displej během tréninku
+let WL = null;
+async function wakeLockOn(){
+  if(S.settings?.wakeLock === false) return;
+  try{ if('wakeLock' in navigator && !WL){ WL = await navigator.wakeLock.request('screen'); WL.addEventListener('release', () => WL = null); } }catch(e){}
+}
+function wakeLockOff(){ try{ WL && WL.release(); }catch(e){} WL = null; }
+
+
+
+/* =====================================================================
+   KONEC TRÉNINKU A ÚPRAVA ZÁTĚŽE
+   Všechny série na horní hranici a poslední ne „těžká“ → přidat (nejvýš o jeden krok).
+   Pod spodní hranicí → napoprvé nechat, podruhé ubrat. Lehčí týden, návrat a boss váhy nemění.
+   ===================================================================== */
+function computeProgress(s, sets){
+  const out = { exState:[], changes:[], prs:0, events:[], xp:0 }, work = sets.filter(x => isWork(x) && hasResult(x)), now = new Date().toISOString();
+  out.xp += work.length * XP.set + (work.length ? (s.type === 'C' ? XP.short : XP.session) : 0);
+  const freeze = ['deload','return','boss'].includes(s.kind);
+  for(const id of [...new Set(work.map(x => x.refId))]){
+    const ex = EX[id], mk = kindOf(ex), l = work.filter(x => x.refId === id), v = l.map(valOf), min = Math.min(...v), hard = l.at(-1).feel === 'hard', planned = Math.max(...s.plan.filter(p => p.refId === id).map(p => p.sets.filter(t => !t.isWarmup).length), 1);
+    // rekord
+    if(mk === 'weight'){ const b = bestE1(id)?.value || 0, n = Math.max(...l.map(x => epley(x.actual.weightKg, x.actual.reps))); if(b && n > b * 1.005){ out.prs++; out.changes.push(`🏆 ${ex.name}: nový rekord`); } }
+    else { const b = bestOf(id)?.value || 0, n = Math.max(...v); if(b && n > b){ out.prs++; out.changes.push(`🏆 ${ex.name}: nový rekord ${n}${mk === 'hold' ? ' s' : ' opak.'}`); } }
+    if(freeze) continue;
+    const old = stateOf(id), st = { exerciseId:id, weight:old?.weight ?? null, goal:old?.goal ?? null, fails:old?.fails || 0, updatedAt:now };
+    if(mk === 'weight'){
+      const w = l.at(-1).actual.weightKg, same = l.filter(x => x.actual.weightKg === w).map(valOf), list = weightsFor(ex, s.place, S.profile), top = repTop(ex, w, list), up = nextWeight(ex, w, 1, list), lo = ex.rng[0], mn = Math.min(...same);
+      st.weight = w;
+      if(same.length >= Math.min(2, planned) && l.length >= planned && mn >= top && !hard){
+        if(up){ st.weight = up; st.goal = lo; st.fails = 0; out.changes.push(`⬆️ ${ex.name}: příště ${wTxt(ex, up)}`); }
+        else { st.goal = top; out.changes.push(`${ex.name}: tvoje nejtěžší činka už nestačí. Zkus pomalejší spouštění, nebo pořiď těžší.`); }
+      } else if(mn < lo){
+        st.fails++; st.goal = lo;
+        const dn = nextWeight(ex, w, -1, list);
+        if((st.fails >= 2 || mn < lo * 0.6) && dn){ st.weight = dn; st.fails = 0; out.changes.push(`⬇️ ${ex.name}: příště ${wTxt(ex, dn)}, ať to sedne`); }
+        else out.changes.push(`${ex.name}: váha zůstává, cíl ${lo} opakování`);
+      } else { st.fails = 0; st.goal = hard ? Math.max(lo, mn) : Math.min(top, mn + 1); if(old?.weight !== w || old?.goal !== st.goal) out.changes.push(`${ex.name}: příště ${wTxt(ex, st.weight)} × ${st.goal}`); }
+    } else {
+      const node = ladderNode(id), hi = Math.max(ex.rng[1], node?.n || 0), inc = mk === 'hold' ? 5 : 1, u = mk === 'hold' ? ' s' : ' opak.';
+      const g = l.at(-1).target.reps ?? l.at(-1).target.holdSec ?? ex.rng[0];
+      if(min >= g && !hard) st.goal = Math.min(Math.max(hi, g), min + inc); else if(min < g * 0.7){ st.goal = Math.max(1, Math.round((min + g) / 2)); } else st.goal = g;
+      if(st.goal !== g) out.changes.push(`${st.goal > g ? '⬆️' : '⬇️'} ${ex.name}: příště ${st.goal}${u}`);
+    }
+    out.exState.push(st);
+  }
+  out.xp += out.prs * XP.pr;
+  return out;
+}
+function unlockedNow(before){ const ev = []; for(const l of LADDERS){ const d = nodeDates(l); l.nodes.forEach((n, i) => { if(d[i] && !before.has(n.id)) ev.push({ id:n.id, ex:n.ex, next:l.nodes[i + 1]?.ex || null }); }); } return ev; }
+const masteredSet = () => new Set(LADDERS.flatMap(l => { const d = nodeDates(l); return l.nodes.filter((_, i) => d[i]).map(n => n.id); }));
+function bossEvaluate(s, sets){
+  const prevB = doneSessions().filter(x => x.kind === 'boss' && x.boss && x.id !== s.id), res = [];
+  for(const it of s.plan){ if(it.refType === 'list') continue;
+    const l = sets.filter(x => x.itemId === it.id && isWork(x) && hasResult(x)); if(!l.length) continue;
+    const ex = EX[it.refId], mk = kindOf(ex), value = Math.round((mk === 'weight' ? Math.max(...l.map(x => epley(x.actual.weightKg, x.actual.reps))) : Math.max(...l.map(valOf))) * 10) / 10;
+    const p = [...prevB].reverse().map(b => b.boss.results.find(r => r.slot === it.slot)).find(Boolean);
+    let beaten = null, prev = null;
+    if(p){ if(p.ex === ex.id){ prev = p.value; beaten = value > p.value; } else { const L = LADDERS.find(l => l.nodes.some(n => n.ex === p.ex) && l.nodes.some(n => n.ex === ex.id)); if(L) beaten = L.nodes.findIndex(n => n.ex === ex.id) > L.nodes.findIndex(n => n.ex === p.ex); } }
+    res.push({ slot:it.slot, ex:ex.id, value, unit:mk === 'weight' ? 'kg (odhad maxima)' : mk === 'hold' ? 's' : 'opak.', prev, beaten }); }
+  const cmp = res.filter(r => r.beaten != null), first = !cmp.length, share = first ? null : cmp.filter(r => r.beaten).length / cmp.length;
+  return res.length ? { results:res, first, share, defeated:first || share >= 0.6, xp:first || share >= 0.6 ? XP.boss : 0 } : null;
+}
+function finishAsk(){
+  const has = ACT.sets.some(x => isWork(x) && hasResult(x)), m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="sheet"><h2>Ukončit trénink?</h2><p class="muted">${ACT.test ? 'Zkušební trénink: nic se neuloží, jen ukážu, co by se změnilo.' : has ? 'Uloží se to, co máš odcvičené.' : 'Zatím nemáš zapsanou žádnou sérii, takový trénink se nepočítá.'}</p>
+    <button class="btn primary block" data-a="save">${ACT.test ? 'Ukončit a ukázat výsledek' : 'Uložit trénink'}</button><button class="btn ghost block" data-a="discard">Zahodit trénink</button><button class="btn ghost block" data-a="cancel">Pokračovat ve cvičení</button></div>`;
+  m.addEventListener('click', async e => { const a = e.target.closest('[data-a]')?.dataset.a; if(!a && e.target !== m) return; m.remove();
+    if(a === 'save') await finishSession(); else if(a === 'discard') confirmSheet('<h2>Opravdu zahodit?</h2><p>Série z tohoto tréninku se smažou.</p>', 'Zahodit', discardSession); });
+  document.body.appendChild(m);
+}
+async function discardSession(){
+  if(ACT.test) localStorage.removeItem(KEY_TEST); else { await deleteRecords('sets', ACT.sets.map(x => x.id)); await deleteRecords('sessions', [ACT.s.id]); S = await loadAll(); }
+  ACT = null; wakeLockOff(); silentStop(); view = 'today'; render(); toast('Trénink zahozen.');
+}
+let LAST = null, finishing = false;
+async function finishSession(){
+  if(finishing || !ACT) return; finishing = true;
+  try{
+    const s = ACT.s, sets = ACT.sets, test = ACT.test;
+    if(!test && !sets.some(x => isWork(x) && hasResult(x))){ await discardSession(); return; }
+    const before = masteredSet(), g0 = game(), pr = computeProgress(s, sets), boss = s.kind === 'boss' ? bossEvaluate(s, sets) : null;
+    Object.assign(s, { status:'done', finishedAt:new Date().toISOString(), restEnd:null, prs:pr.prs }); delete s.override; delete s.cursor;
+    if(boss) s.boss = boss;
+    const realSets = S.sets, realSes = S.sessions;
+    S.sets = [...S.sets.filter(x => x.sessionId !== s.id), ...sets]; S.sessions = [...S.sessions.filter(x => x.id !== s.id), s];
+    s.events = unlockedNow(before); s.xpEarned = pr.xp + s.events.length * XP.unlock + (boss?.xp || 0);
+    const g1 = game(), badges = BADGES.filter(b => g1.earned[b.id] && !g0.earned[b.id]);
+    if(test){ S.sets = realSets; S.sessions = realSes; localStorage.removeItem(KEY_TEST); }
+    else { await writeStores({ sessions:[s], sets, exState:pr.exState }); S = await loadAll(); }
+    ACT = null; choice = null; wakeLockOff(); silentStop(); LAST = { s, sets, pr, boss, test, g:test ? g0 : g1 }; view = 'summary'; render(); scrollTo(0, 0);
+    const cel = [...s.events.map(e => ({ icon:e.next ? '🔓' : '👑', title:e.next && e.next !== e.ex ? `Odemčeno: ${EX[e.next].name}` : `Zvládnuto: ${EX[e.ex].name}`, text:e.next && e.next !== e.ex ? 'Příště už tě čeká těžší varianta.' : '' })),
+      ...(boss?.defeated ? [{ icon:'👹', title:boss.first ? 'Boss změřený!' : 'Boss poražený!', text:`+${boss.xp} XP` }] : []), ...(g1.level.lvl > g0.level.lvl ? [{ icon:'⬆️', title:`Level ${g1.level.lvl}!`, text:g1.level.title }] : []), ...badges.map(b => ({ icon:b.icon, title:`Odznak: ${b.name}`, text:b.desc }))];
+    celebrate(test ? cel.map(c => ({ ...c, text:c.text + ' (zkušební, neuloženo)' })) : cel);
+  } finally { finishing = false; }
+}
+function vSummary(){
+  const { s, sets, pr, boss, test, g } = LAST, work = sets.filter(x => isWork(x) && hasResult(x)), min = Math.max(1, Math.round((new Date(s.finishedAt) - new Date(s.startedAt)) / 60000));
+  return `<div class="hero"><div class="logo">${test ? '🧪' : '🏁'}</div><h1>${test ? 'Zkušební trénink hotový' : 'Trénink uložený'}</h1><p class="muted">${tplName(s.templateId)} · ${min} min</p></div>
+  <div class="result"><div><span>Série</span><b>${work.length}</b></div><div><span>Zvednuto</span><b>${fmt(volume(work), 0)} kg</b></div><div><span>XP</span><b>+${s.xpEarned}</b></div></div>
+  <p class="small muted">🔥 Tento týden ${g.streak.now}/${g.streak.need} · Level ${g.level.lvl} (${g.level.cur} / ${g.level.need} XP)</p>
+  ${boss ? `<div class="card"><h2>${boss.first ? '👹 Boss změřený' : boss.defeated ? '👹 Boss poražený!' : '👹 Boss tentokrát vyhrál'}</h2><p class="small muted">${boss.first ? 'Tohle je tvoje první měření. Za 6 týdnů ho zkusíš překonat.' : `Zlepšení v ${Math.round(boss.share * 100)} % testů (potřeba 60 %).`}</p>${bossList(boss)}</div>` : ''}
+  <div class="card"><h2>${test ? 'Co by se změnilo' : 'Co bude příště'}</h2>${pr.changes.length ? `<ul class="lst">${pr.changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : '<p class="muted">Váhy a opakování zůstávají stejné.</p>'}</div>
+  <div class="footer"><div class="inner"><button class="btn primary" data-act="go" data-v="today">Hotovo</button></div></div>`;
+}
+const bossList = b => `<ul class="lst">${b.results.map(r => `<li>${esc(EX[r.ex]?.name)}: <b>${fmt(r.value)} ${r.unit}</b>${r.prev != null ? ` (minule ${fmt(r.prev)})` : ''} ${r.beaten ? '⬆️' : ''}</li>`).join('')}</ul>`;
+
+/* ---------- Pauza / nemoc / dovolená ---------- */
+function pauseStartSheet(){
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="sheet"><h2>Pauza</h2><p class="muted">Série týdnů se nepřeruší. Při nemoci a zranění nic neplánuju, na dovolené dostaneš krátké tréninky bez vybavení.</p>${[['sick','🤒 Nemoc'],['injury','🩹 Zranění'],['vacation','🏖️ Dovolená, jsem mimo domov'],['other','Jiný důvod']].map(([v, n]) => `<button class="btn block" data-r="${v}">${n}</button>`).join('')}<button class="btn ghost block" data-cancel>Zrušit</button></div>`;
+  m.addEventListener('click', async e => { const r = e.target.closest('[data-r]')?.dataset.r;
+    if(r){ m.remove(); S.meta.pauses = [...(S.meta.pauses || []), { id:uuid(), from:today(), to:null, reason:r }]; await writeStores({ meta:S.meta }); choice = null; render(); } else if(e.target.closest('[data-cancel]') || e.target === m) m.remove(); });
+  document.body.appendChild(m);
+}
+async function pauseEnd(){
+  const p = activePause(); if(!p) return;
+  if(p.from >= today()) S.meta.pauses = S.meta.pauses.filter(x => x !== p); else p.to = addDays(today(), -1);
+  choice = null; await writeStores({ meta:S.meta }); render(); toast('Vítej zpátky!');
+}
+
+/* =====================================================================
+   HRA: vše se dopočítává z historie
+   ===================================================================== */
+const volume = l => l.reduce((a, x) => a + (x.actual.weightKg || 0) * (x.actual.reps || 0) * (EX[x.refId]?.mk === 'w2' ? 2 : 1) * (EX[x.refId]?.side ? 2 : 1), 0);
+function streakInfo(){
+  const done = doneSessions(), need = dayCount(S.profile.days), cur = mondayOf(today()), out = { cur:0, best:0, ok:0, need, now:0, weeks:[], reached:{} };
+  const by = {}; for(const s of done) (by[mondayOf(s.date)] ||= new Set()).add(s.date);
+  out.now = by[cur]?.size || 0; if(!done.length) return out;
+  for(let w = mondayOf(done[0].date); w <= cur; w = addDays(w, 7)){
+    const n = by[w]?.size || 0, paused = Array.from({ length:7 }, (_, i) => addDays(w, i)).some(d => pausedOn(d)), goal = Math.min(need, S.meta.weekNeed?.[w] ?? need); let st;
+    if(n >= goal){ out.cur++; out.ok++; out.best = Math.max(out.best, out.cur); st = 'ok'; for(const b of [2,4,12,26]) if(out.cur >= b && !out.reached[b]) out.reached[b] = [...by[w]].sort()[goal - 1]; }
+    else if(w === cur) st = 'cur'; else if(paused) st = 'frozen'; else { out.cur = 0; st = 'miss'; }
+    out.weeks.push({ w, n, st });
+  }
+  return out;
+}
+function xpLevel(xp){ let lvl = 1, need = 300, rest = xp || 0; while(rest >= need){ rest -= need; lvl++; need = 200 + 100 * lvl; } return { lvl, cur:rest, need, title:lvl >= 30 ? 'Legenda' : lvl >= 15 ? 'Dříč' : lvl >= 6 ? 'Sportovec' : lvl >= 3 ? 'Rozjezd' : 'Nováček' }; }
+let _g = {};
+function game(){
+  const key = [today(), JSON.stringify(S.meta.pauses), JSON.stringify(S.profile.days)].join();
+  if(_g.sets === S.sets && _g.ses === S.sessions && _g.att === S.attempts && _g.key === key) return _g.v;
+  const done = doneSessions(), streak = streakInfo(), prs = done.flatMap(s => Array(s.prs || 0).fill(s.date)), un = done.flatMap(s => (s.events || []).map(() => s.date)), bosses = done.filter(s => s.boss?.defeated).map(s => s.date);
+  const xpS = done.reduce((a, s) => a + (s.xpEarned || 0), 0), xp = xpS + streak.ok * XP.week;
+  const g = { n:done.length, xp, level:xpLevel(xp), streak, at:n => done[n - 1]?.date, prDate:n => prs[n - 1], unlockDate:n => un[n - 1], bossDate:n => bosses[n - 1], shortDate:done.find(s => s.type === 'C')?.date,
+    node:id => { const l = LADDER[id.split('.')[0]]; return nodeDates(l)[l.nodes.findIndex(n => n.id === id)]; }, bestDate:(ex, v) => { const b = bestOf(ex); return b && b.value >= v ? b.date : null; },
+    tonDate:kg => { let t = 0; for(const s of done){ t += volume(S.sets.filter(x => x.sessionId === s.id && isWork(x))); if(t >= kg) return s.date; } return null; } };
+  g.earned = Object.fromEntries(BADGES.map(b => [b.id, b.test(g) || null]).filter(x => x[1]));
+  _g = { sets:S.sets, ses:S.sessions, att:S.attempts, key, v:g }; return g;
+}
+
+/* =====================================================================
+   STROM, CVIKY, PROGRES, PROFIL
+   ===================================================================== */
+function vTree(){
+  const bw = S.profile.bw, hasBar = S.profile.bar || S.profile.place === 'gym';
+  const ladders = LADDERS.map(l => { const d = nodeDates(l), c = d.findIndex(x => !x), n = d.filter(Boolean).length;
+    return `<div class="card"><div class="between tapable" data-act="tree" data-v="${l.id}"><h2 style="margin:0">${l.icon} ${l.name}</h2><span class="muted">${n}/${l.nodes.length} ${treeOpen === l.id ? '▾' : '▸'}</span></div>
+      <div class="ladder">${l.nodes.map((_, i) => `<i class="${d[i] ? 'm' : i === c ? 'p' : ''}"></i>`).join('')}</div>
+      ${l.bar && !hasBar ? '<p class="small muted">Potřebuješ hrazdu. Když ji máš, zapni ji v dotazníku.</p>' : ''}
+      ${treeOpen === l.id ? `<div class="tree">${l.nodes.map((x, i) => { const e = EX[x.ex], b = bestOf(x.ex), u = kindOf(e) === 'hold' ? ' s' : perSide(e) ? '× na stranu' : '×';
+        return `<div class="node ${d[i] ? 'm' : i === c ? 'p' : 'l'}" data-act="ex-detail" data-v="${x.ex}"><span class="dot">${d[i] ? '✓' : i + 1}</span>${figSvg(FIG[x.ex], 'fig sm')}<span class="nt"><b>${esc(e.name)}</b><span class="small muted">cíl ${x.n}${u} ve všech sériích${b ? ` · nejlíp ${b.value}${u.split(' na')[0]}` : ''}${d[i] ? ` · ${fmtDate(d[i])}` : ''}</span></span></div>`; }).join('')}
+        ${c >= 0 ? `<button class="btn block" data-act="attempt" data-v="${l.nodes[c].ex}">Zapsat pokus mimo trénink</button>` : ''}</div>`
+        : c >= 0 ? `<p class="small muted">Teď: <b>${esc(EX[l.nodes[c].ex].name)}</b>, cíl ${l.nodes[c].n}${kindOf(EX[l.nodes[c].ex]) === 'hold' ? ' s' : '×'}</p>` : '<p class="small">Celá cesta zvládnutá 👑</p>'}</div>`; }).join('');
+  const st = STRENGTH.filter(x => S.profile.place === 'gym' || bestE1(x.ex));
+  const strength = st.length ? `<div class="card"><h2>🏋️ Síla s velkou činkou</h2>${!bw ? '<p class="small muted">Doplň v dotazníku tělesnou váhu a uvidíš, jak daleko jsi vůči ní.</p>' : st.map(x => { const b = bestE1(x.ex)?.value || 0, n = x.levels.filter(v => b >= v * bw).length, nx = x.levels[n];
+      return `<div class="pl"><div class="between"><b>${EX[x.ex].name}</b><span class="small muted">${b ? `odhad maxima ${fmt(b, 0)} kg` : 'zatím bez dat'}</span></div><div class="ladder">${x.levels.map((_, i) => `<i class="${i < n ? 'm' : i === n ? 'p' : ''}"></i>`).join('')}</div><div class="small muted">${nx ? `Další stupeň: ${fmt(nx, 2)}× tělesné váhy = ${fmt(nx * bw, 0)} kg` : 'Všechny stupně hotové 👑'}</div></div>`; }).join('')}<p class="small muted">Maximum nezkoušej, appka ho počítá z běžných sérií. ${EST}</p></div>` : '';
+  return `${navBar('tree')}<h1>Strom</h1><p class="small muted">Od nejlehčí varianty po nejtěžší. Když splníš cíl v tréninku, další varianta se odemkne a appka ji sama zařadí tam, kde cvičíš vlastní vahou.</p>${ladders}${strength}`;
+}
+function attemptSheet(exId){
+  const ex = EX[exId], m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="sheet"><h2>${esc(ex.name)}</h2><p class="muted">Kolik se povedlo v jedné čisté sérii${perSide(ex) ? ' (na slabší stranu)' : ''}?</p><input type="number" inputmode="numeric" min="0" placeholder="${kindOf(ex) === 'hold' ? 'vteřiny' : 'opakování'}"><button class="btn primary block" data-ok>Uložit</button><button class="btn ghost block" data-cancel>Zrušit</button></div>`;
+  m.addEventListener('click', async e => {
+    if(e.target.closest('[data-ok]')){ const v = Math.round(num(m.querySelector('input').value) || 0); if(!v || v > 999){ toast('Zadej číslo.'); return; } m.remove(); const before = masteredSet();
+      await writeStores({ attempts:[{ id:uuid(), ex:exId, value:v, date:today(), source:'manual' }] }); S = await loadAll(); keepScroll();
+      const ev = unlockedNow(before); ev.length ? celebrate(ev.map(x => ({ icon:'🔓', title:`Zvládnuto: ${EX[x.ex].name}`, text:x.next && x.next !== x.ex ? `Další: ${EX[x.next].name}` : '' }))) : toast('Zapsáno.'); }
+    else if(e.target.closest('[data-cancel]') || e.target === m) m.remove(); });
+  document.body.appendChild(m);
+}
+function placeExercises(p){ const s = new Set(); for(const k of Object.keys(CAND[p])) for(const [e] of slotCands(k, p, { ...S.profile, bar:true })) s.add(e); if(p === 'home') LADDERS.forEach(l => l.nodes.forEach(n => s.add(n.ex))); return s; }
+function vLib(){
+  libPlace ||= S.profile.place; const ids = placeExercises(libPlace);
+  return `${navBar('lib')}<h1>Cviky</h1><div class="chips">${Object.entries(PLACES).map(([id, p]) => chip(libPlace === id, 'lib-place', id, id === 'home' ? 'Doma' : p.n)).join('')}</div>
+  ${Object.entries(GROUPS).map(([g, n]) => { const l = EXL.map(e => EX[e[0]]).filter(e => e.group === g && ids.has(e.id)); return l.length ? `<div class="card"><h2>${n}</h2>${l.map(e => { const st = stateOf(e.id);
+    return `<div class="wl tapable" data-act="ex-detail" data-v="${e.id}">${figSvg(FIG[e.id], 'fig sm')}<div class="grow"><b>${esc(e.name)}</b>${st ? `<div class="small muted">příště ${st.weight ? wTxt(e, st.weight) + ' × ' : ''}${st.goal}${kindOf(e) === 'hold' ? ' s' : ''}</div>` : ''}</div><span class="muted">›</span></div>`; }).join('')}</div>` : ''; }).join('')}`;
+}
+// Jednoduchý čárový graf jedné řady. pts: [{ d:'YYYY-MM-DD', y, t:'popisek' }]
+function lineChart(id, pts, unit){
+  if(!pts.length) return '<p class="small muted">Zatím žádná data. Objeví se po prvních trénincích.</p>';
+  const W = 340, H = 170, L = 38, R = 12, T = 12, B = 26;
+  const xs = pts.map(p => parseYmd(p.d).getTime());
+  const x0 = Math.min(...xs), x1 = Math.max(...xs);
+  let y0 = Math.min(...pts.map(p => p.y)), y1 = Math.max(...pts.map(p => p.y));
+  const pad = Math.max(1, (y1 - y0) * 0.15); y0 = Math.max(0, y0 - pad); y1 = y1 + pad;
+  const X = t => x1 === x0 ? L + (W - L - R) / 2 : L + (t - x0) / (x1 - x0) * (W - L - R);
+  const Y = v => T + (1 - (v - y0) / (y1 - y0 || 1)) * (H - T - B);
+  const ticks = [y0, (y0 + y1) / 2, y1];
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${X(xs[i]).toFixed(1)},${Y(p.y).toFixed(1)}`).join(' ');
+  const last = pts.at(-1);
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Graf">
+    ${ticks.map(v => `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${fmt(v, y1 - y0 < 4 ? 1 : 0)}</text>`).join('')}
+    <text class="ax" x="${L}" y="${H - 6}">${fmtDate(pts[0].d)}</text>
+    ${pts.length > 1 ? `<text class="ax" x="${W - R}" y="${H - 6}" text-anchor="end">${fmtDate(last.d)}</text>` : ''}
+    ${pts.length > 1 ? `<path class="ln" d="${path}"/>` : ''}
+    ${pts.map((p, i) => `<circle class="pt" cx="${X(xs[i])}" cy="${Y(p.y)}" r="4.5"/>`).join('')}
+    ${pts.map((p, i) => `<circle class="hit" cx="${X(xs[i])}" cy="${Y(p.y)}" r="14" data-act="pt" data-id="${id}" data-v="${esc(`${fmtDate(p.d)}: ${fmt(p.y)} ${unit}${p.t ? ' · ' + p.t : ''}`)}"/>`).join('')}
+  </svg><p class="small" id="${id}">Poslední: <b>${fmt(last.y)} ${unit}</b> (${fmtDate(last.d)})${last.t ? ' · ' + esc(last.t) : ''} <span class="muted">· klepni na bod</span></p>`;
+}
+function barChart(id, bars, unit){
+  if(!bars.some(b => b.y > 0)) return '<p class="small muted">Zatím žádná data.</p>';
+  const W = 340, H = 150, L = 38, R = 8, T = 10, B = 24;
+  const ymax = Math.max(...bars.map(b => b.y)) * 1.1 || 1;
+  const bw = (W - L - R) / bars.length, w = Math.max(4, Math.min(28, bw - 4));
+  const Y = v => T + (1 - v / ymax) * (H - T - B);
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sloupcový graf">
+    ${[0, ymax / 2, ymax].map(v => `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v >= 1000 ? fmt(v / 1000, 0) + ' t' : fmt(v, 0)}</text>`).join('')}
+    ${bars.map((b, i) => { const x = L + i * bw + (bw - w) / 2, y = Y(b.y), h = Math.max(0, H - B - y);
+      return `<path class="br ${b.cur ? 'cur' : ''}" d="M${x},${H - B} V${y + Math.min(4, h)} q0,-4 4,-4 h${w - 8} q4,0 4,4 V${H - B} Z"/>
+        <rect class="hit" x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T - B}" data-act="pt" data-id="${id}" data-v="${esc(`${b.label}: ${fmt(b.y, 0)} ${unit}`)}"/>`; }).join('')}
+    <text class="ax" x="${L}" y="${H - 6}">${esc(bars[0].label)}</text><text class="ax" x="${W - R}" y="${H - 6}" text-anchor="end">${esc(bars.at(-1).label)}</text>
+  </svg><p class="small" id="${id}">Tento týden: <b>${fmt(bars.at(-1).y, 0)} ${unit}</b> <span class="muted">· klepni na sloupec</span></p>`;
+}
+
+function vProgress(){
+  const g = game(), done = doneSessions(), used = EXL.map(e => e[0]).filter(id => setsOf(id).length);
+  if(!used.includes(progEx)) progEx = used.sort((a, b) => setsOf(b).length - setsOf(a).length)[0] || null;
+  const ex = EX[progEx], pts = []; const sd = Object.fromEntries(done.map(s => [s.id, s]));
+  if(ex){ const by = {}; for(const x of setsOf(progEx)) if(sd[x.sessionId]) (by[x.sessionId] ||= []).push(x);
+    for(const [id, l] of Object.entries(by)){ const b = l.reduce((a, x) => (kindOf(ex) === 'weight' ? epley(x.actual.weightKg, x.actual.reps) > epley(a.actual.weightKg, a.actual.reps) : valOf(x) > valOf(a)) ? x : a); pts.push({ d:sd[id].date, y:kindOf(ex) === 'weight' ? epley(b.actual.weightKg, b.actual.reps) : valOf(b), t:kindOf(ex) === 'weight' ? actualText(b) : '' }); } pts.sort((a, b) => a.d.localeCompare(b.d)); }
+  const cur = mondayOf(today()), bars = Array.from({ length:8 }, (_, i) => { const w = addDays(cur, (i - 7) * 7), ids = new Set(done.filter(s => mondayOf(s.date) === w).map(s => s.id)); return { label:fmtDate(w), cur:i === 7, y:(S.sets || []).filter(x => ids.has(x.sessionId) && isWork(x) && hasResult(x)).length }; });
+  const recs = used.map(id => ({ e:EX[id], b:kindOf(EX[id]) === 'weight' ? bestE1(id) : bestOf(id) })), bosses = done.filter(s => s.boss).reverse();
+  return `${navBar('progress')}<h1>Progres</h1>
+  <div class="result"><div><span>Level</span><b>${g.level.lvl}</b><span>${g.level.title}</span></div><div><span>XP</span><b>${g.xp.toLocaleString('cs-CZ')}</b><span>${g.n} tréninků</span></div><div><span>V řadě</span><b>${g.streak.cur} 🔥</b><span>nejdéle ${g.streak.best}</span></div></div>
+  <div class="card"><h2>Týdny</h2><p class="small muted">Týden se počítá, když máš odcvičeno ${g.streak.need}×. Týden s pauzou ❄️ sérii nepřeruší.</p>${g.streak.weeks.length ? `<div class="sdots">${g.streak.weeks.slice(-8).map(w => `<span><b>${{ ok:'🔥', cur:'⏳', frozen:'❄️', miss:'·' }[w.st]}</b><i>${fmtDate(w.w)}</i></span>`).join('')}</div>` : ''}</div>
+  <div class="card"><h2>Zlepšení v cviku</h2>${ex ? `<select data-prog>${used.map(id => `<option value="${id}" ${id === progEx ? 'selected' : ''}>${esc(EX[id].name)}</option>`).join('')}</select>${lineChart('c-ex', pts, kindOf(ex) === 'weight' ? 'kg' : kindOf(ex) === 'hold' ? 's' : 'opak.')}<p class="small muted">${kindOf(ex) === 'weight' ? 'Odhad maxima na jedno opakování, spočítaný z nejlepší série.' : 'Nejlepší série v tréninku.'}</p>` : '<p class="small muted">Objeví se po prvním tréninku.</p>'}</div>
+  <div class="card"><h2>Série po týdnech</h2>${barChart('c-vol', bars, 'sérií')}</div>
+  <div class="card"><h2>Osobní rekordy</h2>${recs.length ? `<table>${recs.map(({ e, b }) => `<tr><td>${esc(e.name)}</td><td class="n">${b ? (kindOf(e) === 'weight' ? `${fmt(b.w)} kg × ${b.r}` : `${b.value}${kindOf(e) === 'hold' ? ' s' : '×'}`) : '–'}<br><span class="small muted">${b ? fmtDate(b.date) : ''}</span></td></tr>`).join('')}</table>` : '<p class="small muted">Zatím nic.</p>'}</div>
+  <div class="card"><h2>Bossové 👹</h2>${bosses.length ? bosses.map(s => `<div class="pl"><b>${fmtDate(s.date)} ${s.boss.first ? 'první měření' : s.boss.defeated ? '✅ poražený' : '❌ tentokrát ne'}</b>${bossList(s.boss)}</div>`).join('') : `<p class="small muted">Boss přijde na konci 6. týdne, teď je ${cycleInfo(today()).week}. týden. U hlavních cviků zkusíš, co nejvíc zvládneš, a za 6 týdnů se porovnáš.</p>`}</div>
+  <div class="card"><h2>Historie</h2>${done.length ? done.slice().reverse().slice(0, 60).map(s => { const l = S.sets.filter(x => x.sessionId === s.id && isWork(x) && hasResult(x));
+    return `<div class="pi" data-act="hist" data-v="${s.id}"><div class="between"><b>${fmtDate(s.date)} · ${tplName(s.templateId)}</b><span class="small muted">+${s.xpEarned || 0} XP</span></div><span class="small muted">${PLACES[s.place]?.n || ''} · ${l.length} sérií</span>
+    ${histOpen === s.id ? `<div class="mt">${[...new Set(l.map(x => x.refId))].map(id => `<div class="small"><b>${esc(EX[id]?.name || id)}</b>: ${l.filter(x => x.refId === id).sort((a, b) => a.setIndex - b.setIndex).map(actualText).join(', ')}</div>`).join('')}${(s.pain || []).length ? `<div class="small muted">🩹 ${[...new Set(s.pain.map(p => LIMIT_AREAS.find(a => a.id === p.area)?.name))].join(', ')}</div>` : ''}</div>` : ''}</div>`; }).join('') : '<p class="small muted">Zatím žádný trénink.</p>'}</div>`;
+}
+function vProfile(){
+  const p = S.profile, g = game(), st = S.settings, m = S.meta, ab = lastAutoBackup();
+  const tog = (id, on, t, d='') => `<div class="between mt2"><span>${t}${d ? `<br><span class="small muted">${d}</span>` : ''}</span><button class="toggle ${on ? 'on' : ''}" data-act="set-toggle" data-v="${id}" aria-label="${t}"></button></div>`;
+  return `${navBar('profile')}<h1>Profil</h1>
+  <div class="card"><h2>Můj plán</h2><p>${PLACES[p.place].i} ${PLACES[p.place].n} · ${LEVELS[p.level]}<br>${DAYS.filter(d => p.days[d.id]).map(d => d.s).join(', ')}${Object.values(p.limits || {}).some(Boolean) ? `<br>Šetřím: ${LIMIT_AREAS.filter(l => p.limits[l.id]).map(l => l.name.toLowerCase()).join(', ')}` : ''}</p>
+    <button class="btn block" data-act="retest">Upravit plán a dotazník</button><p class="small muted">Historie i váhy zůstanou.</p>
+    ${Object.keys(p.slots || {}).length ? '<button class="btn ghost block" data-act="slots-reset">Vrátit původní cviky (zrušit výměny)</button>' : ''}</div>
+  <div class="card"><h2>Odznaky <span class="muted small">${Object.keys(g.earned).length} / ${BADGES.length}</span></h2><div class="badges">${BADGES.map(b => `<div class="badge ${g.earned[b.id] ? 'on' : ''}"><span class="bi">${g.earned[b.id] ? b.icon : '🔒'}</span><b>${b.name}</b><span class="small muted">${g.earned[b.id] ? fmtDate(g.earned[b.id]) : b.desc}</span></div>`).join('')}</div>
+    <details class="howto"><summary>Za co jsou body</summary><table>${[['Trénink', XP.session],['Krátký trénink', XP.short],['Každá série', XP.set],['Rekord', XP.pr],['Odemčení ve Stromu', XP.unlock],['Týden podle plánu', XP.week],['Poražený boss', XP.boss]].map(([a, b]) => `<tr><td>${a}</td><td class="n">+${b} XP</td></tr>`).join('')}</table></details></div>
+  <div class="card"><h2>Pauzy a zvuk</h2>${Object.keys(REST_DEFAULT).map(k => `<div class="restrow"><span class="small">${REST_NAME[k]}</span><div class="rs"><button class="btn" data-act="rest-set" data-id="${k}" data-v="-15">−</button><b>${fmtTime(restOf(k))}</b><button class="btn" data-act="rest-set" data-id="${k}" data-v="15">+</button></div></div>`).join('')}
+    ${tog('sound', st.sound !== false, 'Zvuk na konci pauzy', isIOS ? 'Hraje přes hudbu. Telefon nesmí být ztišený a appka musí zůstat otevřená.' : 'Appka musí zůstat otevřená.')}
+    ${isIOS ? tog('soundStopsMusic', !!st.soundStopsMusic, 'Pípat i při ztišeném iPhonu', 'Pozor: zastaví hudbu ze Spotify a podobných aplikací.') : 'vibrate' in navigator ? tog('vibration', st.vibration !== false, 'Vibrace na konci pauzy') : ''}
+    ${tog('wakeLock', st.wakeLock !== false, 'Displej při tréninku nezhasne')}<button class="btn block mt2" data-act="sound-test">🔔 Vyzkoušet zvuk</button></div>
+  <div class="card"><h2>Záloha dat</h2><p class="small muted">Data jsou jen v tomhle telefonu. Když appku smažeš, zmizí i ona. Záloha je soubor, který si uložíš, kam chceš. ${m.lastBackupAt ? `Poslední: ${fmtDate(ymd(new Date(m.lastBackupAt)))}` : 'Zatím žádnou nemáš.'}</p>
+    <div class="row mt"><button class="btn" data-act="export">Uložit zálohu</button><button class="btn" data-act="import">Načíst</button></div>${ab ? `<button class="btn ghost block mt" data-act="autobackup">Stáhnout automatickou zálohu (${fmtDate(ymd(new Date(ab.at)))})</button>` : ''}</div>
+  <p class="small muted" style="text-align:center">Cvičení ${APP_VERSION} · appka není lékařská rada</p>`;
+}
+function celebrate(items){
+  if(!items.length) return;
+  const m = document.createElement('div'); m.className = 'modal celebrate';
+  const conf = Array.from({ length:28 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 7) * 0.12}s;animation-duration:${1.6 + (i % 5) * 0.25}s">${['🎉','✨','⭐','💪','🔥'][i % 5]}</i>`).join('');
+  m.innerHTML = `<div class="confetti">${conf}</div><div class="cel-card">${items.map(x => `<div class="cel"><div class="cel-ic">${x.icon}</div><h2>${esc(x.title)}</h2><p class="muted">${esc(x.text || '')}</p></div>`).join('')}
+    <button class="btn primary block" data-ok>Paráda!</button></div>`;
+  m.addEventListener('click', e => { if(e.target.closest('[data-ok]') || e.target === m) m.remove(); });
+  document.body.appendChild(m);
+  try{ if(S.settings?.sound !== false){ [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, i === 3 ? 0.5 : 0.14), i * 160)); } }catch(e){}
+}
+
+/* ---------- UI pomocníci ---------- */
+function toast(msg){
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 3500);
+}
+function confirmSheet(html, okLabel, onOk){
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="sheet">${html}
+    <button class="btn primary block" data-ok>${esc(okLabel)}</button>
+    <button class="btn ghost block" data-cancel>Zrušit</button></div>`;
+  m.addEventListener('click', e => {
+    if(e.target.closest('[data-ok]')){ m.remove(); onOk(); }
+    else if(e.target.closest('[data-cancel]') || e.target === m) m.remove();
+  });
+  document.body.appendChild(m);
+}
+
+/* ---------- Chyby zobrazit na obrazovce (ať se dají nahlásit) ---------- */
+function showFatal(msg){
+  const el = document.createElement('div'); el.className = 'note bad'; el.style.margin = '12px';
+  el.innerHTML = `<b>Chyba:</b> ${esc(msg)}<br><span class="small">Pošli prosím tenhle text tomu, od koho máš appku. <button class="btn" style="min-height:36px;margin-top:8px" onclick="location.reload()">Načíst znovu</button></span>`;
+  document.body.prepend(el);
+}
+window.addEventListener('error', e => showFatal((e.message || 'neznámá chyba') + (e.lineno ? ` (ř. ${e.lineno})` : '')));
+window.addEventListener('unhandledrejection', e => showFatal(String(e.reason?.message || e.reason)));
+
+
+
+/* =====================================================================
+   UDÁLOSTI
+   ===================================================================== */
+const quizRender = top => { const y = scrollY; saveDraft(); render(); scrollTo(0, top ? 0 : y); };
+let busy = false;
+$app.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if(!b) return;
+  const act = b.dataset.act, id = b.dataset.id, v = b.dataset.v;
+  const once = async f => { if(busy) return; busy = true; try{ await f(); }finally{ busy = false; } };   // dvojklik nesmí zapsat sérii dvakrát
+  switch(act){
+    case 'install': if(installEvt){ installEvt.prompt(); installEvt = null; } break;
+    case 'quiz-new': clearDraft(); startQuiz(false); break;
+    case 'quiz-resume': startQuiz(true); break;
+    case 'retest': startQuiz(false); break;
+    case 'quiz-cancel': clearDraft(); view = 'profile'; render(); break;
+    case 'q-place': draft.place = v; quizRender(); break;
+    case 'q-level': draft.level = +v; quizRender(); break;
+    case 'q-count': draft.days = Object.fromEntries(DAY_PRESET[v].map(d => [d, true])); quizRender(); break;
+    case 'q-day': draft.days[v] = !draft.days[v]; quizRender(); break;
+    case 'q-db': draft.dbs = draft.dbs.includes(+v) ? draft.dbs.filter(x => x !== +v) : [...draft.dbs, +v].sort((a, b) => a - b); quizRender(); break;
+    case 'q-bar': draft.bar = !draft.bar; quizRender(); break;
+    case 'q-limit': draft.limits[v] = !draft.limits[v]; quizRender(); break;
+    case 'back': step--; quizRender(true); break;
+    case 'next': if(canLeave()){ step++; quizRender(true); } break;
+    case 'finish': await once(finishQuiz); break;
+    case 'go': choice = null; view = v; render(); scrollTo(0, 0); break;
+    case 'pick': choice = v === 'short' ? { short:true } : { place:S.profile.place }; keepScroll(); break;
+    case 'pick-place': if(v === 'home' && !S.profile.dbs?.length) toast('Váhy domácích činek můžeš doplnit v Profilu.'); choice = { place:v, tpl:choice?.short ? undefined : choice?.tpl }; keepScroll(); break;
+    case 'pick-tpl': choice = v[0] === 'C' ? { short:true, tpl:v } : { place:choice?.place, tpl:v }; keepScroll(); break;
+    case 'ex-detail': exDetail(v, id); break;
+    case 'start': await once(() => startSession(v)); break;
+    case 'skip-today': confirmSheet('<h2>Vynechat dnešní trénink?</h2><p class="muted">Příště na tebe počká ten samý.</p>', 'Vynechat', async () => { const p = todayPlan(); if(!p) return; await writeStores({ sessions:[{ ...p, id:uuid(), status:'skipped', templateId:p.baseTpl }] }); S = await loadAll(); render(); }); break;
+    case 'pause-start': pauseStartSheet(); break;
+    case 'pause-end': await pauseEnd(); break;
+    case 'list-done': await once(async () => { const it = curItem(); if(!it) return; ACT.sets.push({ id:uuid(), sessionId:ACT.s.id, itemId:it.id, refType:'list', refId:it.refId, setIndex:0, isWarmup:true, target:{}, actual:{}, completedAt:new Date().toISOString() });
+      ACT.cur = firstOpen() || endCur(); resetInput(); await persistAct(); render(); scrollTo(0, 0); }); break;
+    case 'jump': { const i = +v, it = ACT.s.plan[i]; it.skipped = false; if(itemDone(it)){ render(); break; } ACT.cur = { i, k:itemSets(it.id).length }; resetInput(); await persistAct(); render(); scrollTo(0, 0); break; }
+    case 'skip-item': await once(skipItem); break;
+    case 'swap': swapActive(); break;
+    case 'pain': painSheet(); break;
+    case 'edit-set': editSetSheet(id); break;
+    case 'adj': { const f = b.dataset.f, d = +v, c = Number(ACT.input[f]) || 0, ex = EX[curItem().refId];
+      if(f === 'weightKg'){ const l = weightsFor(ex, ACT.s.place, S.profile); ACT.input[f] = c ? nextWeight(ex, c, d, l) ?? c : l?.[0] || 5; } else ACT.input[f] = Math.max(0, Math.round(c + d * (f === 'holdSec' && c >= 20 ? 5 : 1)));
+      keepScroll(); break; }
+    case 'feel': ACT.input.feel = ACT.input.feel === v ? null : v; keepScroll(); break;
+    case 'sw': audioUnlock(); if(!ACT.sw){ ACT.sw = Date.now(); ACT.swBeeped = false; beep(660, 0.1); } else { ACT.input.holdSec = Math.floor((Date.now() - ACT.sw) / 1000); ACT.sw = null; } keepScroll(); break;
+    case 'log': audioUnlock(); await once(logSet); break;
+    case 'finish-ask': finishAsk(); break;
+    case 'sess-finish': await finishSession(); break;
+    case 'rest-add': if(ACT.rest){ ACT.rest.end += v * 1000; ACT.rest.total = Math.max(ACT.rest.total, (ACT.rest.end - Date.now()) / 1000); ACT.rest.beeped = {}; await persistAct(); restTick(); } break;
+    case 'rest-skip': ACT.rest = null; ACT.restDoneAt = null; await persistAct(); render(); break;
+    case 'rest-set': S.settings.rest = { ...(S.settings.rest || {}), [id]:Math.max(15, Math.min(600, restOf(id) + +v)) }; await writeStores({ settings:S.settings }); keepScroll(); break;
+    case 'set-toggle': S.settings[v] = !(v === 'soundStopsMusic' ? !!S.settings[v] : S.settings[v] !== false); await writeStores({ settings:S.settings }); keepScroll(); break;
+    case 'sound-test': audioUnlock(); setTimeout(() => { beep(880, 0.12); setTimeout(() => { beep(1320, 0.6); setTimeout(silentStop, 1000); }, 400); }, 150); break;
+    case 'slots-reset': confirmSheet('<h2>Vrátit původní cviky?</h2><p class="muted">Zruší se všechny trvalé výměny. Historie zůstane.</p>', 'Vrátit', async () => { S.profile.slots = {}; await writeStores({ profile:S.profile }); keepScroll(); }); break;
+    case 'export': if(await exportNow()){ toast('Záloha připravená.'); keepScroll(); } break;
+    case 'import': document.getElementById('importFile').click(); break;
+    case 'autobackup': { const a = lastAutoBackup(); if(a) await saveJsonFile(a.data, `cviceni-auto-${a.at.slice(0, 10)}.json`); break; }
+    case 'tree': treeOpen = treeOpen === v ? null : v; keepScroll(); break;
+    case 'attempt': attemptSheet(v); break;
+    case 'lib-place': libPlace = v; keepScroll(); break;
+    case 'hist': histOpen = histOpen === v ? null : v; keepScroll(); break;
+    case 'pt': { const el = document.getElementById(id); if(el) el.textContent = v; break; }
+  }
+});
+$app.addEventListener('input', e => {
+  const t = e.target;
+  if(t.dataset.in && ACT){ ACT.input[t.dataset.in] = t.value === '' ? null : Number(t.value); return; }
+  if(!draft || view !== 'quiz') return;
+  if(t.dataset.bind) draft[t.dataset.bind] = t.value;
+  else if(t.dataset.tests) draft.tests[t.dataset.tests] = t.value;
+  else if(t.dataset.lifts){ const id = t.dataset.lifts; draft.lifts[id] = { ...(draft.lifts[id] || {}), [t.dataset.k]:t.value }; document.getElementById('lr-' + id).textContent = liftCalc(id); }
+  saveDraft();
+});
+$app.addEventListener('change', e => { if(e.target.matches('[data-prog]')){ progEx = e.target.value; keepScroll(); } });
+document.getElementById('importFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f) return; let inc;
+  try{ inc = migrateExport(JSON.parse(await f.text())); }catch(err){ toast('Načtení selhalo: ' + (err instanceof SyntaxError ? 'soubor není záloha.' : err.message)); return; }
+  confirmSheet(`<h2>Načíst zálohu?</h2><p>Tréninků: ${inc.stores.sessions.length}, uloženo ${esc(new Date(inc.exportedAt).toLocaleDateString('cs-CZ'))}.</p><p class="small muted">Současná data se nahradí.${onboarded() ? ' Předtím se automaticky uloží jejich kopie (Profil → automatická záloha).' : ''}</p>`, 'Načíst', async () => {
+    try{ if(onboarded()) await autoBackup('pred-importem'); const w = {}; for(const n of Object.keys(STORES)) w[n] = inc.stores[n]; await writeStores(w, Object.keys(STORES)); }catch(err){ toast('Načtení selhalo: ' + err.message); return; }
+    S = await loadAll(); S.settings ||= defaultSettings(); clearDraft(); choice = null; view = 'today'; render(); toast('Záloha načtená.'); });
+});
+
+/* ---------- Start ---------- */
+let shownDay = today();
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && view === 'today' && shownDay !== today()){ shownDay = today(); choice = null; render(); } });
+(async () => {
+  render();
+  try{ S = await loadAll(); }catch(err){ $app.innerHTML = `<div class="note bad">Nepodařilo se otevřít úložiště: ${esc(err.message)}</div><button class="btn block" onclick="location.reload()">Zkusit znovu</button>`; return; }
+  S.settings = { ...defaultSettings(), ...(S.settings || {}) };
+  view = onboarded() ? 'today' : 'welcome';
+  if(onboarded()){
+    const open = S.sessions.find(x => x.status === 'in_progress'); let td = null; try{ td = JSON.parse(localStorage.getItem(KEY_TEST) || 'null'); }catch(e){}
+    if(open){ resumeSession(open, S.sets.filter(x => x.sessionId === open.id), false); view = 'active'; } else if(td?.s){ resumeSession(td.s, td.sets, true); view = 'active'; }
+  }
+  render();
+  if(view === 'active') toast('Pokračuješ v rozpracovaném tréninku.');
+})();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW:', err));
+if(navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+</script>
+</body>
+</html>
